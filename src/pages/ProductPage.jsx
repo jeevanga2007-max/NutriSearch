@@ -9,8 +9,10 @@ export default function ProductPage() {
   const code = searchParams.get("code") || "";
   const query = searchParams.get("q") || "";
   const [product, setProduct] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [statusMsg, setStatusMsg] = useState("Loading product...");
   const [statusError, setStatusError] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
   const [saved, setSaved] = useState(false);
   const [assessmentState, setAssessmentState] = useState({ status: "loading", data: null, error: null });
   const reduced = useReducedMotionPref();
@@ -24,11 +26,13 @@ export default function ProductPage() {
       setAssessmentState({ status: "loading", data: null, error: null });
 
       if (!code) {
+        setLoading(false);
         setStatusError(true);
-        setStatusMsg("No product chosen. Go back and pick one from the results.");
+        setStatusMsg("Product not found. Try searching for another product.");
         return;
       }
 
+      setLoading(true);
       setStatusError(false);
       setStatusMsg("Loading product...");
       try {
@@ -36,6 +40,7 @@ export default function ProductPage() {
         if (cancelled) return;
         document.title = `${data.name} — NutriSearch`;
         setProduct(data);
+        setLoading(false);
         setStatusMsg("");
 
         try {
@@ -47,8 +52,13 @@ export default function ProductPage() {
       } catch (err) {
         if (cancelled) return;
         setProduct(null);
+        setLoading(false);
         setStatusError(true);
-        setStatusMsg(err.message);
+        if (err.status === 404 || err.status === 400) {
+          setStatusMsg("Product not found. Try searching for another product.");
+        } else {
+          setStatusMsg("Unable to load product information. Please try again.");
+        }
       }
     }
 
@@ -56,7 +66,7 @@ export default function ProductPage() {
     return () => {
       cancelled = true;
     };
-  }, [code]);
+  }, [code, retryKey]);
 
   const assessment = assessmentState.data?.assessment;
   const isCaution = assessment && (assessment.status === "caution" || assessment.allergyStatus === "possible_conflict");
@@ -74,12 +84,43 @@ export default function ProductPage() {
             ← Back to results
           </Link>
 
-          <p className={`status-message${statusError ? " error" : ""}`} id="status" role="status" aria-live="polite">
-            {statusMsg}
-          </p>
+          {loading && (
+            <div className="product-layout" aria-label="Loading product details">
+              <div className="product-side">
+                <div className="skeleton-card" style={{ height: 240 }} />
+              </div>
+              <div className="product-main">
+                <div className="skeleton-line" style={{ width: "30%", height: 14, marginBottom: 10 }} />
+                <div className="skeleton-line" style={{ width: "65%", height: 24, marginBottom: 16 }} />
+                <div className="skeleton-line" style={{ width: "90%", height: 80, marginBottom: 16 }} />
+                <div className="skeleton-line" style={{ width: "85%", height: 120 }} />
+              </div>
+            </div>
+          )}
 
-          <div className="product-layout" id="productLayout" hidden={!product}>
-            {product && (
+          {statusError && (
+            <div style={{ textAlign: "center", padding: "12px 0 28px" }}>
+              <p className="status-message error" id="status" role="status" aria-live="polite">
+                {statusMsg}
+              </p>
+              <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap", marginTop: 12 }}>
+                {code && (
+                  <button type="button" className="btn-primary" onClick={() => setRetryKey((k) => k + 1)}>
+                    Try again
+                  </button>
+                )}
+                <Link to="/results.html" className="btn-outline">
+                  Back to Search
+                </Link>
+                <Link to="/" className="btn-outline">
+                  Return Home
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {!loading && !statusError && product && (
+            <div className="product-layout" id="productLayout">
               <>
                 <div className="product-side">
                   <motion.div
@@ -314,8 +355,8 @@ export default function ProductPage() {
                   </div>
                 </div>
               </>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </section>
     </main>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { getFromServer, isSafeImage } from "@/lib/api";
 import { NutriBadge, useReducedMotionPref } from "@/components/MotionPrimitives";
 
@@ -117,13 +117,6 @@ export default function ResultsPage() {
                   aria-pressed={active}
                   onClick={() => setScoreFilter(f.key)}
                 >
-                  {active && (
-                    <motion.span
-                      className="filter-chip-active-pill"
-                      layoutId="filter-active-pill"
-                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                    />
-                  )}
                   <span>{f.label}</span>
                 </button>
               );
@@ -151,18 +144,19 @@ export default function ResultsPage() {
               ))}
             </div>
           ) : (
-            <motion.div className="product-grid" id="productGrid" aria-live="polite" aria-label="Search results" layout>
-              <AnimatePresence mode="popLayout">
-                {shown.map((product, idx) => (
-                  <motion.article
-                    key={product.code}
-                    layout={!reduced}
-                    className="product-card"
-                    initial={reduced ? false : { opacity: 0, y: 14 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={reduced ? undefined : { opacity: 0, scale: 0.95 }}
-                    transition={{ duration: 0.24, delay: reduced ? 0 : Math.min(idx * 0.03, 0.25) }}
-                    whileHover={reduced ? undefined : { y: -4 }}
+            <div className="product-grid" id="productGrid" aria-live="polite" aria-label="Search results">
+              {shown.map((product, idx) => (
+                <motion.article
+                  key={product.code || idx}
+                  className="product-card"
+                  initial={reduced ? false : { opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.24, delay: reduced ? 0 : Math.min(idx * 0.03, 0.25) }}
+                  whileHover={reduced ? undefined : { y: -4 }}
+                >
+                  <Link
+                    to={`/product.html?code=${encodeURIComponent(product.code)}&q=${encodeURIComponent(initialQuery)}`}
+                    className="product-card-anchor"
                   >
                     <div className="product-thumb">
                       {isSafeImage(product.image) ? (
@@ -178,17 +172,12 @@ export default function ResultsPage() {
                         <span className="product-size">{product.size}</span>
                         <NutriBadge score={product.score} estimated={Boolean(product.estimated)} />
                       </div>
-                      <Link
-                        to={`/product.html?code=${encodeURIComponent(product.code)}&q=${encodeURIComponent(initialQuery)}`}
-                        className="btn-outline product-card-link"
-                      >
-                        Check product
-                      </Link>
+                      <span className="btn-outline">Check product</span>
                     </div>
-                  </motion.article>
-                ))}
-              </AnimatePresence>
-            </motion.div>
+                  </Link>
+                </motion.article>
+              ))}
+            </div>
           )}
 
           {!loading && !statusError && shown.length === 0 && initialQuery.trim().length >= 2 && (

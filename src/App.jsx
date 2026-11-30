@@ -1,5 +1,5 @@
-import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
-import { AnimatePresence } from "framer-motion";
+import { Component, useEffect } from "react";
+import { BrowserRouter, Link, Route, Routes, useLocation } from "react-router-dom";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { AuthProvider } from "@/context/AuthContext";
 import Navbar from "@/components/Navbar";
@@ -14,10 +14,70 @@ import AddProductPage from "@/pages/AddProductPage";
 import AdminPage from "@/pages/AdminPage";
 import InventoryPage from "@/pages/InventoryPage";
 
+class RouteErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidUpdate(prevProps) {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false });
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <main>
+          <section className="product-page">
+            <div className="page-container" style={{ textAlign: "center", padding: "64px 16px" }}>
+              <h1>Something went wrong</h1>
+              <p className="status-message error" role="alert">
+                Unable to display this page. Please return home and try again.
+              </p>
+              <Link to="/" className="btn-primary" onClick={() => this.setState({ hasError: false })}>
+                Return Home
+              </Link>
+            </div>
+          </section>
+        </main>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function NotFoundPage() {
+  useEffect(() => {
+    document.title = "Page not found — NutriSearch";
+  }, []);
+  return (
+    <main>
+      <section className="product-page">
+        <div className="page-container" style={{ textAlign: "center", padding: "64px 16px" }}>
+          <h1>Page not found</h1>
+          <p className="status-message">The page you are looking for does not exist.</p>
+          <Link to="/" className="btn-primary">Return Home</Link>
+        </div>
+      </section>
+    </main>
+  );
+}
+
 function AnimatedRoutes() {
   const location = useLocation();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname, location.search]);
+
   return (
-    <AnimatePresence mode="wait">
+    <RouteErrorBoundary resetKey={location.pathname + location.search}>
       <PageTransition key={location.pathname}>
         <Routes location={location}>
           <Route path="/" element={<HomePage />} />
@@ -42,10 +102,10 @@ function AnimatedRoutes() {
           <Route path="/admin.html" element={<AdminPage />} />
           <Route path="/inventory" element={<InventoryPage />} />
           <Route path="/inventory.html" element={<InventoryPage />} />
-          <Route path="*" element={<HomePage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </PageTransition>
-    </AnimatePresence>
+    </RouteErrorBoundary>
   );
 }
 
