@@ -55,8 +55,9 @@ function allergenSources(facts) {
     };
 }
 
-function hasPossibleAllergenMatch(avoidList, sources) {
+function findMatchedAvoidItems(avoidList, sources) {
     const sourceText = Object.values(sources).filter(Boolean).join(" ");
+    const matched = [];
     for (const avoidItem of avoidList) {
         const key = normalizeText(avoidItem);
         const keyVariants = new Set([key]);
@@ -73,9 +74,15 @@ function hasPossibleAllergenMatch(avoidList, sources) {
                 variants.forEach(function (item) { terms.add(item); });
             }
         }
-        if (Array.from(terms).some(function (term) { return containsTerm(sourceText, term); })) return true;
+        if (Array.from(terms).some(function (term) { return containsTerm(sourceText, term); })) {
+            matched.push(avoidItem);
+        }
     }
-    return false;
+    return matched;
+}
+
+function hasPossibleAllergenMatch(avoidList, sources) {
+    return findMatchedAvoidItems(avoidList, sources).length > 0;
 }
 
 function numberFact(facts, key) {
@@ -318,6 +325,154 @@ function rankAlternatives(selectedProduct, candidates, profile, limit) {
     return { eligible: eligible.slice(0, limit || 8), withheld };
 }
 
+function buildPersonalizedView(product, profile, assessment) {
+    const facts = product && product.assessmentFacts ? product.assessmentFacts : {};
+    const allergies = profileAllergies(profile);
+    const sources = allergenSources(facts);
+    const matchedAvoid = allergies.length ? findMatchedAvoidItems(allergies, sources) : [];
+    const focuses = list(profile && profile.focusOn).filter(function (f) { return Boolean(FOCUS_RULES[f]); });
+    const dietPref = profile && profile.diet && profile.diet !== "Non-veg" ? profile.diet : "";
+    const comparisons = [];
+    const observations = [];
+
+    // 1. Avoid-list / allergies
+    if (allergies.length) {
+        if (matchedAvoid.length > 0) {
+            const detail = "Important: " + matchedAvoid.join(", ") + " appears in the available ingredient or allergen information and conflicts with your avoid-list.";
+            comparisons.push({ label: "Avoid-list (" + allergies.join(", ") + ")", status: "conflict", detail });
+            observations.push({ tone: "conflict", title: "Avoid-list conflict", text: detail });
+        } else if (assessment.allergyStatus === "incomplete") {
+            const detail = "Ingredient, allergen, or trace information is incomplete for this product, so we cannot verify your avoid-list (" + allergies.join(", ") + ").";
+            comparisons.push({ label: "Avoid-list (" + allergies.join(", ") + ")", status: "unknown", detail });
+            observations.push({ tone: "unknown", title: "Incomplete allergen data", text: "Missing ingredient or allergen data does not establish safety. Check the physical package." });
+        } else {
+            const detail = "No match for " + allergies.join(", ") + " was found in the available ingredient, allergen, or trace fields. Always check the physical label.";
+            comparisons.push({ label: "Avoid-list (" + allergies.join(", ") + ")", status: "warn", detail });
+            observations.push({ tone: "warn", title: "No text match found", text: detail });
+        }
+    }
+
+    // 2. Diet preference
+    if (dietPref) {
+        if (assessment.dietStatus === "match") {
+            const detail = "Confirmed " + dietPref.toLowerCase() + " classification in the available product data.";
+            comparisons.push({ label: dietPref + " diet", status: "good", detail });
+            observations.push({ tone: "good", title: dietPref + " friendly", text: detail });
+        } else if (assessment.dietStatus === "conflict") {
+            const detail = "Product classification includes a label that conflicts with your " + dietPref.toLowerCase() + " preference.";
+            comparisons.push({ label: dietPref + " diet", status: "conflict", detail });
+            observations.push({ tone: "conflict", title: "Diet conflict", text: detail });
+        } else {
+            const detail = "No confirmed " + dietPref.toLowerCase() + " classification is available; check the ingredients on the package.";
+            comparisons.push({ label: dietPref + " diet", status: "unknown", detail });
+            observations.push({ tone: "unknown", title: "Diet unverified", text: detail });
+        }
+    }
+
+    // 3. Nutritional focuses
+    let focusMatches = 0;
+    let focusMismatches = 0;
+    let focusUnknowns = 0;
+    focuses.forEach(function (focus) {
+        const res = assessment.focusResults && assessment.focusResults[focus];
+        if (!res) return;
+        const rule = FOCUS_RULES[focus];
+        if (res.status === "match") {
+            focusMatches++;
+            const valText = res.value ? showValue(res.value) : "";
+            const detail = focus === "Low sodium"
+                ? "The reported salt content (" + valText + ") is low and aligns with your low-sodium preference."
+                : "This product provides " + valText + ", which aligns with your " + focus.toLowerCase() + " preference.";
+            comparisons.push({ label: focus, status: "good", detail });
+            observations.push({ tone: "good", title: "Aligns with " + focus.toLowerCase(), text: detail });
+        } else if (res.status === "not_match") {
+            focusMismatches++;
+            const valText = res.value ? showValue(res.value) : "";
+            const dirWord = rule && rule.direction === "higher" ? "below" : "above";
+            const detail = focus === "Low sodium"
+                ? "The reported salt content (" + valText + ") is above your selected low-sodium comparison target (<= 0.3 g salt per 100 g)."
+                : "This product contains " + valText + ", which is " + dirWord + " your selected " + focus.toLowerCase() + " comparison target (" + res.threshold.comparator + " " + res.threshold.value + " " + res.threshold.unit + " per 100 g).";
+            comparisons.push({ label: focus, status: "warn", detail });
+            observations.push({ tone: "warn", title: focus + " target not met", text: detail });
+        } else {
+            focusUnknowns++;
+            const detail = (rule ? rule.label.charAt(0).toUpperCase() + rule.label.slice(1) : focus) + " data is missing, so we cannot compare this against your " + focus.toLowerCase() + " preference.";
+            comparisons.push({ label: focus, status: "unknown", detail });
+            observations.push({ tone: "unknown", title: "Missing " + (rule ? rule.label : focus) + " data", text: detail });
+        }
+    });
+
+    if (!sources.ingredients) {
+        observations.push({
+            tone: "unknown",
+            title: "Missing ingredient list",
+            text: "Full ingredient text is not available for this item. Missing information does not confirm safety."
+        });
+    }
+
+    // 4. Overall compatibility label & summary
+    let compatibility = { label: "Insufficient Information", tone: "unknown", summary: "We don't have enough information to confirm how this product matches your preferences." };
+    const hasAnyPref = allergies.length > 0 || Boolean(dietPref) || focuses.length > 0;
+    if (!hasAnyPref) {
+        compatibility = {
+            label: "Insufficient Information",
+            tone: "unknown",
+            summary: "We don't have enough information about your food preferences to personalize this assessment."
+        };
+    } else if (matchedAvoid.length > 0 || assessment.dietStatus === "conflict") {
+        compatibility = {
+            label: "Poor Match",
+            tone: "conflict",
+            summary: matchedAvoid.length > 0
+                ? "This product has a possible conflict with your avoid-list (" + matchedAvoid.join(", ") + ")."
+                : "This product conflicts with your " + dietPref.toLowerCase() + " preference."
+        };
+    } else if (focusMismatches > 0 && focusMatches === 0 && assessment.dietStatus !== "match") {
+        compatibility = {
+            label: "Poor Match",
+            tone: "conflict",
+            summary: "This product does not align well with your selected nutritional preferences."
+        };
+    } else if (focusMismatches > 0 || assessment.allergyStatus === "incomplete" || assessment.dietStatus === "unknown" || focusUnknowns > 0) {
+        compatibility = {
+            label: focusMatches > 0 || assessment.dietStatus === "match" ? "Partial Match" : "Insufficient Information",
+            tone: focusMatches > 0 || assessment.dietStatus === "match" ? "warn" : "unknown",
+            summary: focusMismatches > 0
+                ? "Some aspects match your preferences, while others need attention."
+                : "Some product details are missing or unconfirmed, so check the package label."
+        };
+    } else if (focusMatches > 0 || assessment.dietStatus === "match") {
+        compatibility = {
+            label: "Good Match",
+            tone: "good",
+            summary: "This product appears to align with your saved preferences."
+        };
+    }
+
+    // 5. Personalized recommendation
+    let recommendation = "Review the nutrition facts and physical package label before choosing this product.";
+    if (!hasAnyPref) {
+        recommendation = "Set your dietary, allergy, or nutrition preferences in your profile to get tailored recommendations.";
+    } else if (matchedAvoid.length > 0) {
+        recommendation = "Consider skipping this product or checking the physical package carefully because " + matchedAvoid.join(", ") + " may be present.";
+    } else if (assessment.dietStatus === "conflict") {
+        recommendation = "This product conflicts with your " + dietPref.toLowerCase() + " diet. Explore the similar products below for compatible options.";
+    } else if (focusMismatches > 0) {
+        recommendation = "This product may not be your best choice against your selected nutrition targets. Compare it with the similar options below.";
+    } else if (compatibility.label === "Good Match") {
+        recommendation = "This product aligns well with your selected preferences. Check the physical label for any unstated allergens.";
+    } else if (assessment.allergyStatus === "incomplete" || !sources.ingredients) {
+        recommendation = "Check the package for complete ingredient and allergen details before consuming this product.";
+    }
+
+    return {
+        compatibility,
+        comparisons,
+        observations,
+        recommendation
+    };
+}
+
 module.exports = {
     assessProduct,
     alternativeAssessment,
@@ -325,5 +480,6 @@ module.exports = {
     hasProductPreferences,
     hasPossibleAllergenMatch,
     assessFocus,
-    dietStatus
+    dietStatus,
+    buildPersonalizedView
 };

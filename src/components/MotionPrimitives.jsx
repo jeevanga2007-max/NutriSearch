@@ -47,6 +47,7 @@ export function PageTransition({ children }) {
   const reduced = useReducedMotionPref();
   return (
     <motion.div
+      className="page-transition-shell"
       initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}

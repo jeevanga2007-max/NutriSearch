@@ -74,7 +74,7 @@ export default function ResultsPage() {
 
   const emptyMessage =
     !loading && !statusError && initialQuery.trim().length >= 2 && shown.length === 0
-      ? "No products match. Try another name, brand or score."
+      ? "No products found. Try another product name or adjust your filters."
       : statusMsg;
 
   function handleSearch(e) {

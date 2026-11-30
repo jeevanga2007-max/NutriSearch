@@ -335,93 +335,148 @@ export default function ProductPage() {
                     aria-live="polite"
                     data-assessment-status={assessment?.status}
                   >
-                    <h2 id="assessmentHeading">Your preference assessment</h2>
+                    <h2 id="assessmentHeading">Your Personalized Food Assessment</h2>
                     {assessmentState.status === "loading" && (
                       <p id="assessmentStatus" className="assessment-status" role="status">
-                        Loading your saved preferences and product data...
+                        Analyzing this product against your saved preferences...
                       </p>
                     )}
 
                     {assessmentState.status === "error" && (
-                      <p id="assessmentStatus" className="assessment-status incomplete" role="status">
+                      <div id="assessmentStatus" className="pfa-empty-prefs" role="status">
                         {assessmentState.error?.status === 401 ? (
                           <>
-                            Sign in to assess this product against your saved preferences.{" "}
-                            <Link to="/login.html">Sign in</Link>
+                            <p>Sign in to see how this product matches your saved diet, allergies, and nutrition targets.</p>
+                            <Link to="/login.html" className="btn-primary">Sign in</Link>
                           </>
                         ) : assessmentState.error?.code === "PROFILE_REQUIRED" ? (
                           <>
-                            Add optional food preferences to your profile, then revisit this product.{" "}
-                            <Link to="/profile.html">Add preferences</Link>
+                            <p>We don't have enough information about your food preferences to personalize this assessment.</p>
+                            <Link to="/profile.html" className="btn-primary">Set Your Food Preferences</Link>
                           </>
                         ) : (
-                          "Personalized assessment is unavailable. Product details are still shown above."
+                          <p>Unable to load your personalized food assessment right now. Product details are still shown above.</p>
                         )}
-                      </p>
+                      </div>
                     )}
 
-                    {assessmentState.status === "ready" && assessment && (
-                      <>
-                        <p
-                          id="assessmentStatus"
-                          className={`assessment-status${isCaution ? " caution" : isIncomplete ? " incomplete" : ""}`}
-                          role="status"
-                        >
-                          {isCaution
-                            ? "Caution: a possible preference or ingredient conflict needs your attention."
-                            : isIncomplete
-                            ? "Not enough information to confirm alignment with your selected preferences."
-                            : "This product appears to match one or more selected preferences. Review the facts below."}
-                        </p>
-                        <p id="assessmentAiNote" className="assessment-ai-note">
-                          {assessmentState.data.ai?.available
-                            ? `AI explanation: ${assessmentState.data.ai.explanation}`
-                            : `${assessmentState.data.ai?.message || ""} The factual assessment and deterministic alternatives are shown below.`}
-                        </p>
-                        <ul id="assessmentReasons" className="assessment-reasons">
-                          {(assessment.reasons || []).map((r, i) => (
-                            <li
-                              key={i}
-                              className={r.kind === "caution" ? "reason-caution" : r.kind === "unknown" ? "reason-unknown" : undefined}
-                            >
-                              {r.text}
-                            </li>
-                          ))}
-                        </ul>
-                        <div className="assessment-alternatives">
-                          <h3>Similar catalog products</h3>
-                          <p id="alternativesMessage">
-                            {assessmentState.data.withheldAlternativeCount
-                              ? "Some similar products were not promoted because their ingredient, allergen or diet data was incomplete."
-                              : assessmentState.data.alternativesMessage}
-                          </p>
-                          <div id="alternativeList" className="alternative-list">
-                            {(assessmentState.data.alternatives || []).map((item) => (
-                              <article key={item.code} className="alternative-card">
-                                {isSafeImage(item.image) && (
-                                  <img className="alternative-image" src={item.image} alt="" />
+                    {assessmentState.status === "ready" && assessment && (() => {
+                      const pfa = assessment.personalized;
+                      const compat = pfa?.compatibility || {
+                        label: isCaution ? "Poor Match" : isIncomplete ? "Insufficient Information" : "Good Match",
+                        tone: isCaution ? "conflict" : isIncomplete ? "unknown" : "good",
+                        summary: isCaution
+                          ? "Caution: a possible preference or ingredient conflict needs your attention."
+                          : isIncomplete
+                          ? "Not enough information to confirm alignment with your selected preferences."
+                          : "This product appears to match one or more selected preferences."
+                      };
+                      const comparisons = pfa?.comparisons || [];
+                      const observations = pfa?.observations || [];
+                      const recommendation = pfa?.recommendation || "";
+
+                      return (
+                        <div className="pfa-sections">
+                          {/* A. Overall compatibility */}
+                          <div className={`pfa-compat pfa-tone-${compat.tone}`} id="assessmentStatus" role="status">
+                            <div className="pfa-compat-head">
+                              <span className="pfa-compat-label">Overall compatibility</span>
+                              <span className={`pfa-badge pfa-badge-${compat.tone}`}>{compat.label}</span>
+                            </div>
+                            <p className="pfa-compat-summary">{compat.summary}</p>
+                            {assessmentState.data.ai?.available && assessmentState.data.ai?.explanation && (
+                              <p id="assessmentAiNote" className="pfa-ai-note">
+                                {assessmentState.data.ai.explanation}
+                              </p>
+                            )}
+                          </div>
+
+                          {/* B. How this product matches your preferences */}
+                          {comparisons.length > 0 && (
+                            <div className="pfa-block">
+                              <h3 className="pfa-subheading">How this product matches your preferences</h3>
+                              <ul className="pfa-list" id="assessmentReasons">
+                                {comparisons.map((c, i) => (
+                                  <li key={i} className={`pfa-item pfa-tone-${c.status}`}>
+                                    <span className={`pfa-dot pfa-dot-${c.status}`} aria-hidden="true" />
+                                    <div>
+                                      <strong>{c.label}:</strong> {c.detail}
+                                    </div>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+
+                          {/* C. Important things you should know */}
+                          {observations.length > 0 && (
+                            <div className="pfa-block">
+                              <h3 className="pfa-subheading">Important things you should know</h3>
+                              <div className="pfa-obs-grid">
+                                {observations.map((obs, i) => (
+                                  <div key={i} className={`pfa-obs-card pfa-tone-${obs.tone}`}>
+                                    <span className={`pfa-obs-tag pfa-badge-${obs.tone}`}>{obs.title}</span>
+                                    <p>{obs.text}</p>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* D. What we recommend */}
+                          {recommendation && (
+                            <div className="pfa-block pfa-rec-box">
+                              <h3 className="pfa-subheading">What we recommend</h3>
+                              <p>{recommendation}</p>
+                            </div>
+                          )}
+
+                          {/* E. Similar products */}
+                          <div className="assessment-alternatives">
+                            <h3 className="pfa-subheading">Similar catalog products</h3>
+                            {(assessmentState.data.alternatives || []).length === 0 ? (
+                              <p id="alternativesMessage" className="pfa-muted">
+                                {assessmentState.data.withheldAlternativeCount
+                                  ? "Some similar products were withheld because their ingredient, allergen, or diet data was incomplete."
+                                  : assessmentState.data.alternativesMessage || "No sufficiently supported alternatives were found in this product category."}
+                              </p>
+                            ) : (
+                              <>
+                                {assessmentState.data.withheldAlternativeCount > 0 && (
+                                  <p id="alternativesMessage" className="pfa-muted">
+                                    Some similar products were withheld because their ingredient, allergen, or diet data was incomplete.
+                                  </p>
                                 )}
-                                <Link to={`/product.html?code=${encodeURIComponent(item.code)}&q=${encodeURIComponent(query)}`}>
-                                  <h4>{[item.brand, item.name].filter(Boolean).join(" · ")}</h4>
-                                </Link>
-                                <p className={item.status === "uncertain" ? "alternative-caution" : undefined}>
-                                  {item.status === "uncertain"
-                                    ? "Uncertain product information — check the full label and allergen details."
-                                    : "Similar catalog item; review its product information."}
-                                </p>
-                                {item.reasons?.length > 0 && (
-                                  <ul>
-                                    {item.reasons.map((reason, idx) => (
-                                      <li key={idx}>{reason}</li>
-                                    ))}
-                                  </ul>
-                                )}
-                              </article>
-                            ))}
+                                <div id="alternativeList" className="alternative-list">
+                                  {(assessmentState.data.alternatives || []).map((item) => (
+                                    <article key={item.code} className="alternative-card">
+                                      {isSafeImage(item.image) && (
+                                        <img className="alternative-image" src={item.image} alt="" loading="lazy" />
+                                      )}
+                                      <Link to={`/product.html?code=${encodeURIComponent(item.code)}&q=${encodeURIComponent(query)}`}>
+                                        <h4>{[item.brand, item.name].filter(Boolean).join(" · ")}</h4>
+                                      </Link>
+                                      <p className={item.status === "uncertain" ? "alternative-caution" : undefined}>
+                                        {item.status === "uncertain"
+                                          ? "Uncertain product information — check the full label and allergen details."
+                                          : "Better match for your preferences:"}
+                                      </p>
+                                      {item.reasons?.length > 0 && (
+                                        <ul>
+                                          {item.reasons.map((reason, idx) => (
+                                            <li key={idx}>{reason}</li>
+                                          ))}
+                                        </ul>
+                                      )}
+                                    </article>
+                                  ))}
+                                </div>
+                              </>
+                            )}
                           </div>
                         </div>
-                      </>
-                    )}
+                      );
+                    })()}
                     <p className="ai-note">
                       Product data can be incomplete. This is general food information, not medical advice, and is not a determination that a product is safe to eat.
                     </p>

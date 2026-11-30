@@ -176,6 +176,20 @@ body {
     overflow-x: hidden;
 }
 
+#root {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.page-transition-shell,
+main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
 a { text-decoration: none; color: inherit; }
 button, input, select, textarea { font-family: inherit; }
 
@@ -1120,8 +1134,8 @@ main { flex: 1; }
 .product-page,
 .auth-page,
 .profile-page {
-    min-height: 500px;
-    padding: 36px 30px 60px;
+    flex: 1;
+    padding: 36px 30px 48px;
     background-color: var(--page-background);
 }
 
@@ -3500,6 +3514,183 @@ a:focus-visible {
     border-color: #64748b;
     color: #ffffff;
     box-shadow: 0 2px 10px rgba(100, 116, 139, 0.35);
+}
+
+/* =========================
+   Personalized Food Assessment (ProductPage)
+========================= */
+.pfa-empty-prefs {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    background-color: var(--bg-surface-secondary);
+    border: 1px solid var(--border-color);
+}
+.pfa-empty-prefs p {
+    margin: 0;
+    font-size: 10px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+.pfa-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 8px;
+}
+
+.pfa-compat {
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    border: 1.5px solid var(--border-color);
+    background-color: var(--bg-surface-secondary);
+}
+.pfa-compat-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+}
+.pfa-compat-label {
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary);
+}
+.pfa-compat-summary {
+    margin: 0;
+    font-size: 10.5px;
+    line-height: 1.5;
+    color: var(--text-primary);
+    font-weight: 500;
+}
+.pfa-ai-note {
+    margin: 6px 0 0;
+    font-size: 9.5px;
+    line-height: 1.45;
+    color: var(--text-secondary);
+}
+
+.pfa-badge,
+.pfa-obs-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 8.5px;
+    font-weight: 700;
+}
+
+.pfa-badge-good { background-color: rgba(34, 197, 94, 0.16); color: #15803d; }
+[data-theme="dark"] .pfa-badge-good { color: #4ade80; }
+
+.pfa-badge-warn { background-color: rgba(245, 158, 11, 0.18); color: #b45309; }
+[data-theme="dark"] .pfa-badge-warn { color: #fbbf24; }
+
+.pfa-badge-conflict { background-color: rgba(239, 68, 68, 0.16); color: #b91c1c; }
+[data-theme="dark"] .pfa-badge-conflict { color: #f87171; }
+
+.pfa-badge-unknown { background-color: rgba(100, 116, 139, 0.16); color: #475569; }
+[data-theme="dark"] .pfa-badge-unknown { color: #94a3b8; }
+
+.pfa-tone-good { border-color: rgba(34, 197, 94, 0.38); }
+.pfa-tone-warn { border-color: rgba(245, 158, 11, 0.42); }
+.pfa-tone-conflict { border-color: rgba(239, 68, 68, 0.42); }
+.pfa-tone-unknown { border-color: rgba(148, 163, 184, 0.35); }
+
+.pfa-subheading {
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0 0 8px;
+}
+
+.pfa-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.pfa-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-surface-secondary);
+    border: 1px solid var(--border-color);
+    font-size: 9.5px;
+    line-height: 1.45;
+    color: var(--text-primary);
+}
+
+.pfa-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin-top: 4px;
+    flex-shrink: 0;
+}
+.pfa-dot-good { background-color: var(--status-healthy); }
+.pfa-dot-warn { background-color: var(--status-moderate); }
+.pfa-dot-conflict { background-color: var(--status-unhealthy); }
+.pfa-dot-unknown { background-color: #94a3b8; }
+
+.pfa-obs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.pfa-obs-card {
+    padding: 9px 10px;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-surface-secondary);
+    border: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+}
+.pfa-obs-card p {
+    margin: 0;
+    font-size: 9px;
+    line-height: 1.45;
+    color: var(--text-secondary);
+}
+
+.pfa-rec-box {
+    padding: 11px 13px;
+    border-radius: var(--radius-md);
+    background-color: var(--bg-surface-secondary);
+    border-left: 3px solid var(--primary);
+}
+.pfa-rec-box p {
+    margin: 0;
+    font-size: 10px;
+    line-height: 1.5;
+    color: var(--text-primary);
+}
+
+.pfa-muted {
+    font-size: 9.5px;
+    color: var(--text-secondary);
+    margin: 0 0 8px;
+}
+
+@media (max-width: 640px) {
+    .pfa-obs-grid { grid-template-columns: 1fr; }
 }
 
 .nutrition-bar-row {

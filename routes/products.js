@@ -3,7 +3,7 @@
 const express = require("express");
 const { searchProducts, getProduct, getSimilarProducts, suggestProduct, getCollection } = require("../services/productDb");
 const { currentUser } = require("../services/auth");
-const { assessProduct, rankAlternatives, hasProductPreferences } = require("../services/personalization");
+const { assessProduct, rankAlternatives, hasProductPreferences, buildPersonalizedView } = require("../services/personalization");
 const { getAiSelection } = require("../services/aiAssessment");
 
 const router = express.Router();
@@ -105,13 +105,16 @@ router.post("/:code/assessment", async function (req, res, next) {
             };
         }).filter(Boolean);
 
+        const personalized = buildPersonalizedView(product, user.profile, assessment);
+
         res.set("Cache-Control", "no-store");
         res.json({
             assessment: {
                 status: assessment.status,
                 allergyStatus: assessment.allergyStatus,
                 reasons,
-                cautions: assessment.cautions
+                cautions: assessment.cautions,
+                personalized
             },
             ai: {
                 available: selection.available,
