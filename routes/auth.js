@@ -1,6 +1,7 @@
 const express = require("express");
 const crypto = require("node:crypto");
 const { getUsers, normalizeEmail, hashPassword, verifyPassword, hashResetToken, sendPasswordResetEmail, setSession, SESSION_COOKIE, sessionCookieOptions, verifyGoogleCredential, publicUser, currentUser } = require("../services/auth");
+const { getCollection, toAdminProduct } = require("../services/productDb");
 
 const router = express.Router();
 
@@ -319,6 +320,106 @@ router.post("/reset-password", async function (req, res) {
         );
 
         res.json({ message: "Password updated. You can now log in." });
+    } catch (error) { authError(res, error); }
+});
+
+async function resolveSavedProducts(codes) {
+    if (!Array.isArray(codes) || codes.length === 0) return [];
+    const products = await getCollection();
+    const docs = await products
+        .find({ code: { $in: codes } })
+        .toArray();
+    const byCode = new Map(
+        docs.map(function (doc) {
+            const p = toAdminProduct(doc);
+            return [p.code, {
+                code: p.code,
+                name: p.name,
+                brand: p.brand,
+                size: p.size,
+                score: p.score,
+                image: p.image
+            }];
+        })
+    );
+    return codes.map(function (c) { return byCode.get(c); }).filter(Boolean);
+}
+
+router.get("/saved", async function (req, res) {
+    try {
+        const user = await currentUser(req);
+        if (!user) return res.status(401).json({ error: "Please log in to view saved products." });
+        const { ObjectId } = require("mongodb");
+        const doc = await (await getUsers()).findOne(
+            { _id: new ObjectId(user.id) },
+            { projection: { savedCodes: 1 } }
+        );
+        const codes = Array.isArray(doc && doc.savedCodes) ? doc.savedCodes : [];
+        const savedProducts = await resolveSavedProducts(codes);
+        res.set("Cache-Control", "no-store");
+        res.json({ savedProducts: savedProducts });
+    } catch (error) { authError(res, error); }
+});
+
+router.post("/saved", async function (req, res) {
+    try {
+        const user = await currentUser(req);
+        if (!user) return res.status(401).json({ error: "Please log in to save products." });
+        const code = String((req.body && req.body.code) || "").trim();
+        if (!/^\d{8,14}$/.test(code)) {
+            return res.status(400).json({ error: "That does not look like a valid barcode." });
+        }
+
+        const products = await getCollection();
+        const existingProduct = await products.findOne({ code: code });
+        if (!existingProduct) {
+            return res.status(404).json({ error: "Product not found." });
+        }
+
+        const { ObjectId } = require("mongodb");
+        const users = await getUsers();
+        const userDoc = await users.findOne(
+            { _id: new ObjectId(user.id) },
+            { projection: { savedCodes: 1 } }
+        );
+        const current = Array.isArray(userDoc && userDoc.savedCodes) ? userDoc.savedCodes : [];
+        const nextCodes = [code].concat(current.filter(function (c) { return c !== code; })).slice(0, 100);
+        await users.updateOne(
+            { _id: new ObjectId(user.id) },
+            { $set: { savedCodes: nextCodes } }
+        );
+
+        const savedProducts = await resolveSavedProducts(nextCodes);
+        res.set("Cache-Control", "no-store");
+        res.json({ ok: true, saved: true, savedProducts: savedProducts });
+    } catch (error) { authError(res, error); }
+});
+
+router.delete("/saved/:code", async function (req, res) {
+    try {
+        const user = await currentUser(req);
+        if (!user) return res.status(401).json({ error: "Please log in to manage saved products." });
+        const code = String(req.params.code || "").trim();
+        if (!/^\d{8,14}$/.test(code)) {
+            return res.status(400).json({ error: "That does not look like a valid barcode." });
+        }
+
+        const { ObjectId } = require("mongodb");
+        const users = await getUsers();
+        const userDoc = await users.findOne(
+            { _id: new ObjectId(user.id) },
+            { projection: { savedCodes: 1 } }
+        );
+        const current = Array.isArray(userDoc && userDoc.savedCodes) ? userDoc.savedCodes : [];
+        const nextCodes = current.filter(function (c) { return c !== code; });
+        await users.updateOne(
+            { _id: new ObjectId(user.id) },
+            { $set: { savedCodes: nextCodes } }
+        );
+
+        const savedProducts = await resolveSavedProducts(nextCodes);
+        res.set("Cache-Control", "no-store");
+        res.json({ ok: true, saved: false, savedProducts: savedProducts });
     } catch (error) { authError(res, error); }
 });
 

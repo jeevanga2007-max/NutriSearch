@@ -7,6 +7,7 @@ const HTML_ENTRY_ALIASES = [
   "results.html",
   "product.html",
   "profile.html",
+  "saved.html",
   "login.html",
   "signup.html",
   "forgot-password.html",

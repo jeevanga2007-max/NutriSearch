@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import { getFromServer, isSafeImage } from "@/lib/api";
+import { getFromServer, isSafeImage, preloadImage, toDetailImageCandidate } from "@/lib/api";
 import { NutriBadge, useReducedMotionPref } from "@/components/MotionPrimitives";
 
 const FILTERS = [
@@ -76,6 +76,15 @@ export default function ResultsPage() {
     e.preventDefault();
     setScoreFilter("all");
     setSearchParams({ q: inputValue.trim() });
+  }
+
+  function handleCardPreload(product) {
+    if (!product?.image) return;
+    preloadImage(product.image);
+    const detailCandidate = toDetailImageCandidate(product.image);
+    if (detailCandidate && detailCandidate !== product.image) {
+      preloadImage(detailCandidate);
+    }
   }
 
   return (
@@ -156,11 +165,23 @@ export default function ResultsPage() {
                 >
                   <Link
                     to={`/product.html?code=${encodeURIComponent(product.code)}&q=${encodeURIComponent(initialQuery)}`}
+                    state={{ previewProduct: product }}
                     className="product-card-anchor"
+                    onMouseEnter={() => handleCardPreload(product)}
+                    onFocus={() => handleCardPreload(product)}
+                    onClick={() => handleCardPreload(product)}
                   >
                     <div className="product-thumb">
                       {isSafeImage(product.image) ? (
-                        <img src={product.image} alt="" loading="lazy" />
+                        <img
+                          src={product.image}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none";
+                          }}
+                        />
                       ) : (
                         <span className="thumb-fallback" aria-hidden="true">📦</span>
                       )}

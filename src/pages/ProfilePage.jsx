@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { authRequest, getFromServer } from "@/lib/api";
+import { authRequest, getFromServer, isSafeImage } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import { AnimatedNumber, useReducedMotionPref } from "@/components/MotionPrimitives";
+import { AnimatedNumber, NutriBadge, useReducedMotionPref } from "@/components/MotionPrimitives";
 
 const ACTIVITY_OPTIONS = [
   { label: "Not specified", value: "" },
@@ -89,9 +89,10 @@ function TargetRing({ id, icon, value, max, label, decimals = 0, reduced }) {
 }
 
 export default function ProfilePage() {
-  const { setUser, logout } = useAuth();
+  const { setUser, logout, savedProducts, savedLoading, savedError, removeSavedProduct } = useAuth();
   const navigate = useNavigate();
   const reduced = useReducedMotionPref();
+  const [removingCode, setRemovingCode] = useState("");
 
   const [account, setAccount] = useState(null);
   const [loadingAccount, setLoadingAccount] = useState(true);
@@ -512,9 +513,67 @@ export default function ProfilePage() {
             </div>
 
             <div className="account-side">
-              <div className="saved-card">
-                <h2>Recently saved</h2>
-                <p>Your saved product list is not available yet.</p>
+              <div className="saved-card" id="profileSavedCard">
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8 }}>
+                  <h2 style={{ margin: 0 }}>Saved Products ({savedProducts.length})</h2>
+                  <Link to="/saved.html" className="link-green" style={{ fontSize: 9.5, fontWeight: 600 }}>
+                    View all →
+                  </Link>
+                </div>
+
+                {savedLoading && savedProducts.length === 0 ? (
+                  <p>Loading saved products...</p>
+                ) : savedError ? (
+                  <p className="auth-message" role="alert">{savedError}</p>
+                ) : savedProducts.length === 0 ? (
+                  <div>
+                    <p>No saved products yet. Explore NutriSearch and save products you want to revisit.</p>
+                    <Link to="/results.html" className="btn-outline" style={{ marginTop: 8, display: "inline-flex" }}>
+                      Explore Products
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="profile-saved-list">
+                    {savedProducts.map((item) => (
+                      <div key={item.code} className="saved-item">
+                        <Link
+                          to={`/product.html?code=${encodeURIComponent(item.code)}`}
+                          state={{ previewProduct: item }}
+                          className="saved-item-link"
+                        >
+                          <div className="saved-thumb">
+                            {isSafeImage(item.image) ? (
+                              <img src={item.image} alt="" loading="lazy" />
+                            ) : (
+                              <span aria-hidden="true">📦</span>
+                            )}
+                          </div>
+                          <div className="saved-text">
+                            <strong>{item.name}</strong>
+                            <span>{[item.brand, item.size].filter(Boolean).join(" · ") || `Barcode: ${item.code}`}</span>
+                          </div>
+                          {item.score && <NutriBadge score={item.score} />}
+                        </Link>
+                        <button
+                          type="button"
+                          className="btn-danger"
+                          style={{ padding: "4px 8px", fontSize: 8.5 }}
+                          disabled={removingCode === item.code}
+                          onClick={async () => {
+                            setRemovingCode(item.code);
+                            try {
+                              await removeSavedProduct(item.code);
+                            } finally {
+                              setRemovingCode("");
+                            }
+                          }}
+                        >
+                          {removingCode === item.code ? "..." : "Remove"}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
               <button type="button" className="btn-danger full" id="logoutBtn" onClick={handleLogout}>
                 Log out

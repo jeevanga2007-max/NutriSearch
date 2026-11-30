@@ -248,13 +248,15 @@ export default function HomePage() {
             {!reduced && (
               <motion.rect
                 x="0"
-                y="4"
+                y="0"
                 width="160"
-                height="2.5"
-                rx="1"
+                height="3"
+                rx="1.5"
                 fill="var(--scanner-green)"
-                animate={{ y: [4, 50, 4], opacity: searchFocused ? [0.7, 1, 0.7] : [0.45, 0.9, 0.45] }}
-                transition={{ duration: searchFocused ? 1.1 : 2.4, repeat: Infinity, ease: "easeInOut" }}
+                style={{ filter: "drop-shadow(0 0 6px var(--scanner-green))" }}
+                initial={{ y: 4, opacity: 0.7 }}
+                animate={{ y: [4, 48, 4], opacity: searchFocused ? [0.75, 1, 0.75] : [0.55, 0.95, 0.55] }}
+                transition={{ duration: searchFocused ? 1.1 : 2.2, repeat: Infinity, ease: "easeInOut" }}
               />
             )}
           </svg>

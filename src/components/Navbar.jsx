@@ -20,6 +20,7 @@ export default function Navbar() {
 
   const path = location.pathname;
   const isHome = path === "/" || path === "/index.html";
+  const isSaved = path === "/saved" || path === "/saved.html";
   const isProfile = path === "/profile" || path === "/profile.html";
   const isAdmin = path === "/admin" || path === "/admin.html";
   const isAuth = ["/login", "/login.html", "/signup", "/signup.html"].includes(path);
@@ -43,9 +44,9 @@ export default function Navbar() {
           {isHome && <motion.span className="nav-active-bar" layoutId="nav-active-bar" />}
         </Link>
 
-        <Link to="/profile.html" className={`nav-link-item${isProfile ? " active" : ""}`}>
+        <Link to="/saved.html" className={`nav-link-item${isSaved ? " active" : ""}`}>
           Saved
-          {isProfile && <motion.span className="nav-active-bar" layoutId="nav-active-bar" />}
+          {isSaved && <motion.span className="nav-active-bar" layoutId="nav-active-bar" />}
         </Link>
 
         {user?.isAdmin && (

@@ -9,6 +9,7 @@ import HomePage from "@/pages/HomePage";
 import ResultsPage from "@/pages/ResultsPage";
 import ProductPage from "@/pages/ProductPage";
 import ProfilePage from "@/pages/ProfilePage";
+import SavedPage from "@/pages/SavedPage";
 import { ForgotPasswordPage, LoginPage, ResetPasswordPage, SignupPage } from "@/pages/AuthPages";
 import AddProductPage from "@/pages/AddProductPage";
 import AdminPage from "@/pages/AdminPage";
@@ -88,6 +89,8 @@ function AnimatedRoutes() {
           <Route path="/product.html" element={<ProductPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/profile.html" element={<ProfilePage />} />
+          <Route path="/saved" element={<SavedPage />} />
+          <Route path="/saved.html" element={<SavedPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/login.html" element={<LoginPage />} />
           <Route path="/signup" element={<SignupPage />} />

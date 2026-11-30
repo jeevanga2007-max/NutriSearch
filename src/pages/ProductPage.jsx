@@ -1,28 +1,92 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import { getFromServer, getNutritionLevel, isSafeImage, postToServer } from "@/lib/api";
+import { getFromServer, getNutritionLevel, isSafeImage, postToServer, preloadImage, toDetailImageCandidate } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
 import { AnimatedNumber, NutriBadge, useReducedMotionPref } from "@/components/MotionPrimitives";
+
+function ProductImageBox({ fullUrl, previewUrl, alt }) {
+  const [fullLoaded, setFullLoaded] = useState(false);
+  const [fullFailed, setFullFailed] = useState(false);
+  const [previewFailed, setPreviewFailed] = useState(false);
+
+  useEffect(() => {
+    setFullLoaded(false);
+    setFullFailed(false);
+  }, [fullUrl]);
+
+  useEffect(() => {
+    setPreviewFailed(false);
+  }, [previewUrl]);
+
+  const hasFull = isSafeImage(fullUrl) && !fullFailed;
+  const hasPreview = isSafeImage(previewUrl) && !previewFailed;
+
+  if (!hasFull && !hasPreview) {
+    return <span id="detailFallback" aria-hidden="true">📦</span>;
+  }
+
+  return (
+    <>
+      {!fullLoaded && (!hasPreview || (hasFull && previewUrl === fullUrl)) && (
+        <div className="product-image-skeleton" aria-hidden="true" />
+      )}
+      {hasPreview && (!hasFull || (!fullLoaded && previewUrl !== fullUrl)) && (
+        <img
+          src={previewUrl}
+          alt={hasFull ? "" : alt}
+          width={240}
+          height={210}
+          decoding="async"
+          className="product-image-preview"
+          onError={() => setPreviewFailed(true)}
+        />
+      )}
+      {hasFull && (
+        <img
+          id="detailImage"
+          src={fullUrl}
+          alt={alt}
+          width={240}
+          height={210}
+          fetchPriority="high"
+          decoding="async"
+          className={fullLoaded ? "is-loaded" : "is-loading"}
+          onLoad={() => setFullLoaded(true)}
+          onError={() => setFullFailed(true)}
+        />
+      )}
+    </>
+  );
+}
 
 export default function ProductPage() {
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const code = searchParams.get("code") || "";
   const query = searchParams.get("q") || "";
+  const preview = location.state?.previewProduct?.code === code ? location.state.previewProduct : null;
+  const previewImageUrl = isSafeImage(preview?.image) ? preview.image : "";
+  const speculativeDetailUrl = toDetailImageCandidate(previewImageUrl);
+
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [statusMsg, setStatusMsg] = useState("Loading product...");
   const [statusError, setStatusError] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
-  const [saved, setSaved] = useState(false);
+  const [savingProduct, setSavingProduct] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const [assessmentState, setAssessmentState] = useState({ status: "loading", data: null, error: null });
+  const { user, savedProducts, saveProduct, removeSavedProduct } = useAuth();
   const reduced = useReducedMotionPref();
+  const saved = Boolean(product && savedProducts.some((p) => p.code === product.code));
 
   useEffect(() => {
     let cancelled = false;
 
     async function load() {
       setProduct(null);
-      setSaved(false);
+      setSaveError("");
       setAssessmentState({ status: "loading", data: null, error: null });
 
       if (!code) {
@@ -32,6 +96,9 @@ export default function ProductPage() {
         return;
       }
 
+      if (speculativeDetailUrl) preloadImage(speculativeDetailUrl);
+      if (preview?.name) document.title = `${preview.name} — NutriSearch`;
+
       setLoading(true);
       setStatusError(false);
       setStatusMsg("Loading product...");
@@ -39,6 +106,7 @@ export default function ProductPage() {
         const data = await getFromServer("/api/products/" + encodeURIComponent(code));
         if (cancelled) return;
         document.title = `${data.name} — NutriSearch`;
+        if (isSafeImage(data.image)) preloadImage(data.image);
         setProduct(data);
         setLoading(false);
         setStatusMsg("");
@@ -84,7 +152,7 @@ export default function ProductPage() {
             ← Back to results
           </Link>
 
-          {loading && (
+          {loading && !preview && (
             <div className="product-layout" aria-label="Loading product details">
               <div className="product-side">
                 <div className="skeleton-card" style={{ height: 240 }} />
@@ -94,6 +162,33 @@ export default function ProductPage() {
                 <div className="skeleton-line" style={{ width: "65%", height: 24, marginBottom: 16 }} />
                 <div className="skeleton-line" style={{ width: "90%", height: 80, marginBottom: 16 }} />
                 <div className="skeleton-line" style={{ width: "85%", height: 120 }} />
+              </div>
+            </div>
+          )}
+
+          {loading && preview && !statusError && (
+            <div className="product-layout" id="productLayout">
+              <div className="product-side">
+                <div className="product-image">
+                  <ProductImageBox
+                    fullUrl={speculativeDetailUrl}
+                    previewUrl={previewImageUrl}
+                    alt={preview.name || ""}
+                  />
+                </div>
+              </div>
+              <div className="product-main">
+                <span className="product-brand" id="detailBrand">{preview.brand}</span>
+                <h1 id="detailName">{preview.name}</h1>
+                <div className="score-row">
+                  <NutriBadge id="detailBadge" score={preview.score} estimated={Boolean(preview.estimated)} large />
+                  <strong id="detailScore">
+                    {preview.score ? `Nutri-Score ${preview.score.toUpperCase()}` : "Nutri-Score not available"}
+                  </strong>
+                  <span id="detailSize">{preview.size || ""}</span>
+                </div>
+                <div className="skeleton-line" style={{ width: "90%", height: 76, marginBottom: 16 }} />
+                <div className="skeleton-line" style={{ width: "85%", height: 110 }} />
               </div>
             </div>
           )}
@@ -125,27 +220,52 @@ export default function ProductPage() {
                 <div className="product-side">
                   <motion.div
                     className="product-image"
-                    initial={reduced ? false : { opacity: 0, scale: 0.92 }}
+                    initial={reduced ? false : { opacity: 0, scale: 0.96 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                    transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
                   >
-                    {isSafeImage(product.image) ? (
-                      <img id="detailImage" src={product.image} alt="" />
-                    ) : (
-                      <span id="detailFallback" aria-hidden="true">📦</span>
-                    )}
+                    <ProductImageBox
+                      fullUrl={product.image}
+                      previewUrl={previewImageUrl}
+                      alt={product.name || ""}
+                    />
                   </motion.div>
 
                   <motion.button
                     type="button"
                     className={`btn-primary full${saved ? " saved" : ""}`}
                     id="saveBtn"
-                    onClick={() => setSaved((s) => !s)}
+                    disabled={savingProduct}
+                    onClick={async () => {
+                      if (!user) {
+                        setSaveError("Please log in to save products.");
+                        return;
+                      }
+                      setSaveError("");
+                      setSavingProduct(true);
+                      try {
+                        if (saved) {
+                          await removeSavedProduct(product.code);
+                        } else {
+                          await saveProduct(product.code);
+                        }
+                      } catch (err) {
+                        setSaveError(err.message || "Could not update saved product.");
+                      } finally {
+                        setSavingProduct(false);
+                      }
+                    }}
                     whileTap={reduced ? undefined : { scale: 0.95 }}
                     animate={saved && !reduced ? { scale: [1, 1.05, 1] } : undefined}
                   >
-                    {saved ? "♥ Saved to your list" : "♡ Save to my list"}
+                    {savingProduct ? "Saving..." : saved ? "Saved ✓" : "Save Product"}
                   </motion.button>
+                  {saveError && (
+                    <p className="auth-message" role="alert" style={{ marginTop: 6 }}>
+                      {saveError}{" "}
+                      {!user && <Link to="/login.html" className="link-green">Log in</Link>}
+                    </p>
+                  )}
                 </div>
 
                 <div className="product-main">

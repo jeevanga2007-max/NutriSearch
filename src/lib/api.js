@@ -74,6 +74,29 @@ export function isSafeImage(url) {
   return typeof url === "string" && url.startsWith("https://");
 }
 
+const preloadedImageUrls = new Set();
+
+/**
+ * Derive the likely full-size (400px) Open Food Facts image URL from a 200px thumbnail
+ * so we can speculatively preload it in parallel with the product detail API call.
+ */
+export function toDetailImageCandidate(url) {
+  if (!isSafeImage(url)) return "";
+  return url.replace(/\.200\.jpg(\?.*)?$/i, ".400.jpg$1");
+}
+
+/**
+ * Preload an image URL once per session so the browser caches it before ProductPage mounts.
+ */
+export function preloadImage(url) {
+  if (!isSafeImage(url) || typeof Image === "undefined") return;
+  if (preloadedImageUrls.has(url)) return;
+  preloadedImageUrls.add(url);
+  const img = new Image();
+  img.decoding = "async";
+  img.src = url;
+}
+
 // Frontend-only visual maximums per 100g for nutrition progress bars & traffic-light coloring
 export const NUTRITION_VISUAL_RULES = {
   Energy:          { max: 900, high: 450, low: 120 },
