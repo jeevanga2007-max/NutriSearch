@@ -6,12 +6,6 @@
     <title>Product details — NutriSearch</title>
 
     <link rel="stylesheet" href="style.css">
-
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet">
 </head>
 
 <body>
@@ -24,8 +18,7 @@
 
         <nav class="nav-links">
             <a href="index.html" class="active">Home</a>
-            <a href="profile.html">Saved products</a>
-            <a href="index.html">About</a>
+            <a href="profile.html">Saved</a>
             <a href="login.html" class="login-btn">Log in</a>
         </nav>
     </header>
@@ -37,8 +30,8 @@
 
                 <a href="results.html" class="back-link" id="backLink">← Back to results</a>
 
-                <!-- "Loading..." or an error shows here -->
-                <p class="status-message" id="status">Loading product...</p>
+                <!-- Loading / error status -->
+                <p class="status-message" id="status" role="status" aria-live="polite">Loading product...</p>
 
                 <div class="product-layout" id="productLayout" hidden>
 
@@ -46,7 +39,7 @@
                     <div class="product-side">
                         <div class="product-image">
                             <img id="detailImage" alt="" hidden>
-                            <span id="detailFallback">📦</span>
+                            <span id="detailFallback" aria-hidden="true">📦</span>
                         </div>
 
                         <button type="button" class="btn-primary full" id="saveBtn">
@@ -61,6 +54,7 @@
                         <h1 id="detailName"></h1>
 
                         <div class="score-row">
+                            <!-- nutri-badge-wrap + ring SVG injected by motion.js around this element -->
                             <span class="nutri-badge nutri-lg" id="detailBadge"></span>
                             <strong id="detailScore"></strong>
                             <span id="detailSize"></span>
@@ -76,6 +70,7 @@
                             </p>
                         </div>
 
+                        <!-- Personalised assessment -->
                         <section class="personalized-assessment detail-card" id="personalizedAssessment"
                                  aria-labelledby="assessmentHeading" aria-live="polite">
                             <h2 id="assessmentHeading">Your preference assessment</h2>
@@ -120,6 +115,7 @@
     </footer>
 
     <script src="script.js"></script>
+    <script src="motion.js"></script>
 
 </body>
 </html>
