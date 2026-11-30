@@ -6,12 +6,6 @@
     <title>Profile — NutriSearch</title>
 
     <link rel="stylesheet" href="style.css">
-
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet">
 </head>
 
 <body>
@@ -24,8 +18,7 @@
 
         <nav class="nav-links">
             <a href="index.html">Home</a>
-            <a href="profile.html" class="active">Saved products</a>
-            <a href="index.html">About</a>
+            <a href="profile.html" class="active">Saved</a>
             <a href="login.html" class="login-btn">Log in</a>
         </nav>
     </header>
@@ -35,7 +28,7 @@
         <section class="profile-page" id="profile">
             <div class="page-container">
 
-                <!-- Profile header -->
+                <!-- ── Profile header ── -->
                 <div class="profile-header">
                     <div class="profile-avatar" aria-hidden="true">?</div>
                     <div class="profile-id">
@@ -45,7 +38,39 @@
                 </div>
 
 
-                <!-- Personalise -->
+                <!-- ── Daily target rings ── -->
+                <!-- motion.js injects SVG ring inside each .stat-card; keep IDs intact -->
+                <div class="stat-row" aria-label="Daily nutrition targets">
+
+                    <div class="stat-card">
+                        <div class="feature-icon" aria-hidden="true">🔥</div>
+                        <strong id="targetCalories">—</strong>
+                        <span>Calories (kcal)</span>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="feature-icon" aria-hidden="true">💪</div>
+                        <strong id="targetProtein">—</strong>
+                        <span>Protein (g)</span>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="feature-icon" aria-hidden="true">🍬</div>
+                        <strong id="targetSugar">—</strong>
+                        <span>Sugar (g)</span>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="feature-icon" aria-hidden="true">🧂</div>
+                        <strong id="targetSodium">—</strong>
+                        <span>Sodium (g)</span>
+                    </div>
+
+                </div>
+                <p class="targets-note" id="dailyTargetsNote" role="note">General adult reference values. Add profile details for an estimate.</p>
+
+
+                <!-- ── Personalise ── -->
                 <form class="personalise-card" id="personalisationForm" aria-busy="true">
 
                     <div class="personalise-head">
@@ -164,7 +189,7 @@
                 </form>
 
 
-                <!-- Account + Saved -->
+                <!-- ── Account + Saved ── -->
                 <div class="account-row">
 
                     <div class="account-card">
@@ -174,7 +199,7 @@
                             <div class="form-field">
                                 <label for="accName">Full name</label>
                                 <div class="input-box">
-                                    <span>👤</span>
+                                    <span aria-hidden="true">👤</span>
                                     <input type="text" id="accName" placeholder="Your full name">
                                 </div>
                             </div>
@@ -182,7 +207,7 @@
                             <div class="form-field">
                                 <label for="accEmail">Email</label>
                                 <div class="input-box">
-                                    <span>✉</span>
+                                    <span aria-hidden="true">✉</span>
                                     <input type="email" id="accEmail" placeholder="you@example.com">
                                 </div>
                             </div>
@@ -192,8 +217,8 @@
                             <div class="form-field">
                                 <label for="accPass">New password</label>
                                 <div class="input-box">
-                                    <span>🔒</span>
-                                    <input type="password" id="accPass" placeholder="Leave blank to keep current">
+                                    <span aria-hidden="true">🔒</span>
+                                    <input type="password" id="accPass" placeholder="Leave blank to keep current" autocomplete="new-password">
                                     <button type="button" class="eye-btn" data-toggle-password aria-label="Show password">👁</button>
                                 </div>
                             </div>
@@ -201,8 +226,8 @@
                             <div class="form-field">
                                 <label for="accPass2">Confirm new password</label>
                                 <div class="input-box">
-                                    <span>🔒</span>
-                                    <input type="password" id="accPass2" placeholder="Re-enter new password">
+                                    <span aria-hidden="true">🔒</span>
+                                    <input type="password" id="accPass2" placeholder="Re-enter new password" autocomplete="new-password">
                                     <button type="button" class="eye-btn" data-toggle-password aria-label="Show password">👁</button>
                                 </div>
                             </div>
@@ -235,6 +260,7 @@
     </footer>
 
     <script src="script.js"></script>
+    <script src="motion.js"></script>
 
 </body>
 </html>

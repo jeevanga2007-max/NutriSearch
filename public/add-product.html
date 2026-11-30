@@ -6,12 +6,6 @@
     <title>Add a product — NutriSearch</title>
 
     <link rel="stylesheet" href="style.css">
-
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet">
 </head>
 
 <body>
@@ -24,8 +18,7 @@
 
         <nav class="nav-links">
             <a href="index.html">Home</a>
-            <a href="profile.html">Saved products</a>
-            <a href="index.html">About</a>
+            <a href="profile.html">Saved</a>
             <a href="login.html" class="login-btn">Log in</a>
         </nav>
     </header>
@@ -52,7 +45,7 @@
                             <label for="code">Barcode (8–14 digits)</label>
                             <div class="input-box">
                                 <input id="code" name="code" required inputmode="numeric"
-                                       pattern="\d{8,14}" placeholder="e.g. 8901058000000">
+                                       pattern="\d{8,14}" placeholder="e.g. 8901058000000" autocomplete="off">
                             </div>
                         </div>
 
@@ -158,7 +151,7 @@
                         </div>
                     </div>
 
-                    <p class="status-message" id="status"></p>
+                    <p class="status-message" id="status" role="status" aria-live="polite"></p>
 
                     <button type="submit" class="btn-primary">Save product</button>
                 </form>
@@ -175,6 +168,7 @@
     </footer>
 
     <script src="script.js"></script>
+    <script src="motion.js"></script>
 
 </body>
 </html>

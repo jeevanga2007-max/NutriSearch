@@ -6,12 +6,6 @@
     <title>Search results — NutriSearch</title>
 
     <link rel="stylesheet" href="style.css">
-
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet">
 </head>
 
 <body>
@@ -24,8 +18,7 @@
 
         <nav class="nav-links">
             <a href="index.html" class="active">Home</a>
-            <a href="profile.html">Saved products</a>
-            <a href="index.html">About</a>
+            <a href="profile.html">Saved</a>
             <a href="login.html" class="login-btn">Log in</a>
         </nav>
     </header>
@@ -35,7 +28,7 @@
         <section class="search-page" id="results">
             <div class="page-container">
 
-                <form class="search-form wide" id="searchForm">
+                <form class="search-form wide" id="searchForm" role="search">
 
                     <span class="search-icon" aria-hidden="true">
                         <svg viewBox="0 0 24 24">
@@ -49,6 +42,7 @@
                         id="searchInput"
                         placeholder="Search a product or brand..."
                         aria-label="Search for a food product"
+                        autocomplete="off"
                     >
 
                     <button type="submit">Search</button>
@@ -62,7 +56,7 @@
 
 
                 <!-- Nutri-Score Filters -->
-                <div class="filter-chips">
+                <div class="filter-chips" role="group" aria-label="Filter by Nutri-Score">
                     <button type="button" class="filter-chip active" data-filter="all">All</button>
                     <button type="button" class="filter-chip" data-filter="a">Score A</button>
                     <button type="button" class="filter-chip" data-filter="b">Score B</button>
@@ -72,12 +66,12 @@
                 </div>
 
 
-                <!-- "Loading...", "No products found", or an error shows here -->
-                <p class="status-message" id="status"></p>
+                <!-- Loading / error status (aria-live for screen readers) -->
+                <p class="status-message" id="status" role="status" aria-live="polite"></p>
 
 
-                <!-- Product Grid (cards are added by script.js from the template below) -->
-                <div class="product-grid" id="productGrid"></div>
+                <!-- Product Grid (cards added by script.js from the template) -->
+                <div class="product-grid" id="productGrid" aria-live="polite" aria-label="Search results"></div>
 
                 <p class="add-link">
                     Can't find your product? <a href="add-product.html">Add it</a>
@@ -87,12 +81,12 @@
         </section>
 
 
-        <!-- One product card. script.js copies this for every product it finds. -->
+        <!-- Card template — script.js clones this for every product -->
         <template id="productCardTemplate">
             <article class="product-card">
                 <div class="product-thumb">
                     <img alt="" hidden>
-                    <span class="thumb-fallback">📦</span>
+                    <span class="thumb-fallback" aria-hidden="true">📦</span>
                 </div>
                 <div class="product-info">
                     <span class="product-brand"></span>
@@ -115,6 +109,7 @@
     </footer>
 
     <script src="script.js"></script>
+    <script src="motion.js"></script>
 
 </body>
 </html>
