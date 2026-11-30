@@ -1,13 +1,25 @@
 // /api/products routes
 
 const express = require("express");
-const { searchProducts, getProduct, getSimilarProducts, suggestProduct } = require("../services/productDb");
+const { searchProducts, getProduct, getSimilarProducts, suggestProduct, getCollection } = require("../services/productDb");
 const { currentUser } = require("../services/auth");
 const { assessProduct, rankAlternatives, hasProductPreferences } = require("../services/personalization");
 const { getAiSelection } = require("../services/aiAssessment");
 
 const router = express.Router();
 
+
+// GET /api/products/stats
+router.get("/stats", async function (req, res, next) {
+    try {
+        const products = await getCollection();
+        const totalProducts = await products.countDocuments({});
+        res.set("Cache-Control", "no-store");
+        res.json({ totalProducts: totalProducts });
+    } catch (error) {
+        next(error);
+    }
+});
 
 // GET /api/products/search?q=maggi
 router.get("/search", async function (req, res, next) {

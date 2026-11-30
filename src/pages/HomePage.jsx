@@ -1,0 +1,530 @@
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
+import SoftAurora from "@/components/SoftAurora";
+import { useTheme } from "@/context/ThemeContext";
+import { getFromServer } from "@/lib/api";
+import { AnimatedNumber, useReducedMotionPref } from "@/components/MotionPrimitives";
+
+const SUGGESTIONS = ["Maggi", "Amul", "Oats", "Parle-G", "Kellogg's"];
+const NUTRI_CHIPS = [
+  { letter: "A", cls: "nb-a", title: "Grade A — Excellent" },
+  { letter: "B", cls: "nb-b", title: "Grade B — Good" },
+  { letter: "C", cls: "nb-c", title: "Grade C — Fair" },
+  { letter: "D", cls: "nb-d", title: "Grade D — Poor" },
+  { letter: "E", cls: "nb-e", title: "Grade E — Bad" }
+];
+
+const HEADLINE_WORDS = ["Know", "what's", "really", "in", "your", "food"];
+
+const FLOAT_PACKS = [
+  { id: "noodle", x: "7%", y: "18%", depth: 18, label: "Noodle pack" },
+  { id: "milk", x: "86%", y: "16%", depth: 24, label: "Milk carton" },
+  { id: "biscuit", x: "10%", y: "66%", depth: 14, label: "Biscuit packet" },
+  { id: "juice", x: "84%", y: "64%", depth: 20, label: "Juice box" }
+];
+
+function FloatingPack({ pack, idx, smoothMouseX, smoothMouseY, reduced }) {
+  const px = useTransform(smoothMouseX, (v) => v * pack.depth);
+  const py = useTransform(smoothMouseY, (v) => v * pack.depth);
+  return (
+    <motion.div
+      style={{
+        position: "absolute",
+        left: pack.x,
+        top: pack.y,
+        color: "var(--primary)",
+        opacity: 0.16,
+        x: reduced ? 0 : px,
+        y: reduced ? 0 : py
+      }}
+    >
+      <motion.div
+        animate={reduced ? undefined : { y: [-6, 6, -6] }}
+        transition={{ duration: 4 + idx * 0.7, repeat: Infinity, ease: "easeInOut" }}
+      >
+        <PackSilhouette id={pack.id} />
+      </motion.div>
+    </motion.div>
+  );
+}
+
+function PackSilhouette({ id }) {
+  if (id === "noodle") {
+    return (
+      <svg width="46" height="54" viewBox="0 0 46 54" fill="none">
+        <rect x="6" y="8" width="34" height="38" rx="6" stroke="currentColor" strokeWidth="2" />
+        <path d="M12 20 Q23 14 34 20 M12 27 Q23 21 34 27 M12 34 Q23 28 34 34" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (id === "milk") {
+    return (
+      <svg width="44" height="56" viewBox="0 0 44 56" fill="none">
+        <path d="M14 6 L30 6 L36 16 L36 50 L8 50 L8 16 Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+        <line x1="8" y1="16" x2="36" y2="16" stroke="currentColor" strokeWidth="1.8" />
+        <rect x="15" y="25" width="14" height="14" rx="3" stroke="currentColor" strokeWidth="1.8" />
+      </svg>
+    );
+  }
+  if (id === "biscuit") {
+    return (
+      <svg width="52" height="42" viewBox="0 0 52 42" fill="none">
+        <rect x="4" y="6" width="44" height="30" rx="5" stroke="currentColor" strokeWidth="2" />
+        <circle cx="18" cy="21" r="6" stroke="currentColor" strokeWidth="1.8" />
+        <circle cx="34" cy="21" r="6" stroke="currentColor" strokeWidth="1.8" />
+      </svg>
+    );
+  }
+  return (
+    <svg width="42" height="54" viewBox="0 0 42 54" fill="none">
+      <rect x="8" y="14" width="26" height="34" rx="4" stroke="currentColor" strokeWidth="2" />
+      <path d="M21 14 L21 6 L29 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="21" cy="31" r="6" stroke="currentColor" strokeWidth="1.8" />
+    </svg>
+  );
+}
+
+export default function HomePage() {
+  const [query, setQuery] = useState("");
+  const [searchError, setSearchError] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [hoveredChip, setHoveredChip] = useState(null);
+  const [indexedCount, setIndexedCount] = useState(null);
+  const heroRef = useRef(null);
+  const navigate = useNavigate();
+  const { theme } = useTheme();
+  const reduced = useReducedMotionPref();
+
+  const rawMouseX = useMotionValue(0);
+  const rawMouseY = useMotionValue(0);
+  const smoothMouseX = useSpring(rawMouseX, { stiffness: 60, damping: 18 });
+  const smoothMouseY = useSpring(rawMouseY, { stiffness: 60, damping: 18 });
+
+  useEffect(() => {
+    let cancelled = false;
+    async function fetchStats() {
+      try {
+        const data = await getFromServer("/api/products/stats");
+        if (!cancelled && typeof data.totalProducts === "number") {
+          setIndexedCount(data.totalProducts);
+        }
+      } catch {
+        /* keep fallback if offline */
+      }
+    }
+    fetchStats();
+    const intervalId = setInterval(() => {
+      if (document.visibilityState === "visible") fetchStats();
+    }, 30000);
+    const onFocus = () => fetchStats();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      cancelled = true;
+      clearInterval(intervalId);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, []);
+
+  function goToResults(q) {
+    navigate("/results.html?q=" + encodeURIComponent(String(q || "").trim()));
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    if (!query.trim()) {
+      setSearchError("Please enter a product name");
+      return;
+    }
+    setSearchError("");
+    goToResults(query);
+  }
+
+  function handleMouseMove(e) {
+    if (reduced || !heroRef.current) return;
+    const rect = heroRef.current.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    rawMouseX.set(nx);
+    rawMouseY.set(ny);
+  }
+
+  return (
+    <main>
+      <section
+        className="hero"
+        id="home"
+        ref={heroRef}
+        onMouseMove={handleMouseMove}
+      >
+        <div className="hero-aurora-bg" aria-hidden="true">
+          <SoftAurora
+            color1={theme === "dark" ? "#3DAA68" : "#238B50"}
+            color2={theme === "dark" ? "#196F3D" : "#2DDE8A"}
+            lightMode={theme === "light"}
+            opacity={theme === "dark" ? 0.28 : 0.16}
+            speed={0.45}
+            enableMouseInteraction={false}
+            clickPulse={false}
+          />
+        </div>
+
+        {/* Floating pack silhouettes */}
+        <div className="hero-floats" aria-hidden="true">
+          {FLOAT_PACKS.map((pack, idx) => (
+            <FloatingPack
+              key={pack.id}
+              pack={pack}
+              idx={idx}
+              smoothMouseX={smoothMouseX}
+              smoothMouseY={smoothMouseY}
+              reduced={reduced}
+            />
+          ))}
+        </div>
+
+        {/* Trust badge */}
+        <motion.div
+          className="badge"
+          role="note"
+          initial={reduced ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+        >
+          <span className="badge-dot" aria-hidden="true">✓</span>
+          Free to use · Powered by Open Food Facts
+        </motion.div>
+
+        {/* Word-by-word masked headline */}
+        <h1>
+          {HEADLINE_WORDS.map((word, i) => (
+            <span
+              key={word + i}
+              style={{ display: "inline-block", overflow: "hidden", marginRight: "0.26em", verticalAlign: "bottom" }}
+            >
+              <motion.span
+                style={{ display: "inline-block" }}
+                initial={reduced ? false : { y: "105%", opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{
+                  duration: reduced ? 0.1 : 0.45,
+                  delay: reduced ? 0 : i * 0.055,
+                  ease: [0.16, 1, 0.3, 1]
+                }}
+              >
+                {word}
+              </motion.span>
+            </span>
+          ))}
+        </h1>
+
+        <motion.p
+          className="hero-description"
+          initial={reduced ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: reduced ? 0 : 0.28 }}
+        >
+          Search any product or brand, pick the one you have, and see its
+          ingredients, nutrition and a simple health rating.
+        </motion.p>
+
+        {/* Barcode with sweeping scanner line */}
+        <div className="barcode-wrap" aria-hidden="true">
+          <svg className="barcode-svg" width="160" height="56" viewBox="0 0 160 56">
+            {[4, 9, 12, 18, 22, 25, 30, 34, 37, 43, 47, 50, 55, 59, 62, 68, 72, 77, 80, 86, 90, 93, 98, 102, 105, 111, 115, 118, 123, 127, 130, 136, 140, 145, 148, 154].map(
+              (x, idx) => (
+                <rect
+                  key={x}
+                  x={x}
+                  y="4"
+                  width={idx % 3 === 0 ? 3.5 : idx % 2 === 0 ? 2 : 1.2}
+                  height="48"
+                  rx="1"
+                  fill="var(--text-primary)"
+                  opacity="0.5"
+                />
+              )
+            )}
+            {!reduced && (
+              <motion.rect
+                x="0"
+                y="4"
+                width="160"
+                height="2.5"
+                rx="1"
+                fill="var(--scanner-green)"
+                animate={{ y: [4, 50, 4], opacity: searchFocused ? [0.7, 1, 0.7] : [0.45, 0.9, 0.45] }}
+                transition={{ duration: searchFocused ? 1.1 : 2.4, repeat: Infinity, ease: "easeInOut" }}
+              />
+            )}
+          </svg>
+        </div>
+
+        {/* Search Form */}
+        <motion.form
+          className={`search-form${searchFocused ? " is-focused" : ""}`}
+          id="searchForm"
+          role="search"
+          onSubmit={handleSubmit}
+          initial={reduced ? false : { opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, delay: reduced ? 0 : 0.34, ease: [0.16, 1, 0.3, 1] }}
+        >
+          <span className="search-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <circle cx="10.8" cy="10.8" r="6.5" />
+              <path d="m16 16 4.5 4.5" />
+            </svg>
+          </span>
+
+          <input
+            type="search"
+            id="searchInput"
+            value={query}
+            onChange={(e) => { setQuery(e.target.value); if (searchError) setSearchError(""); }}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setSearchFocused(false)}
+            placeholder="Search a product or brand, e.g. Maggi, Amul, oats..."
+            aria-label="Search for a food product"
+            autoComplete="off"
+          />
+
+          <motion.button
+            type="submit"
+            whileHover={reduced ? undefined : { scale: 1.03 }}
+            whileTap={reduced ? undefined : { scale: 0.97 }}
+          >
+            Search
+          </motion.button>
+        </motion.form>
+
+        {/* Empty search warning */}
+        {searchError && (
+          <motion.p
+            className="search-error-msg"
+            role="alert"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25 }}
+          >
+            {searchError}
+          </motion.p>
+        )}
+
+        {/* Suggested Searches */}
+        <div className="suggestions" role="group" aria-label="Suggested searches">
+          <span className="try-label" aria-hidden="true">Try:</span>
+          {SUGGESTIONS.map((item, idx) => (
+            <motion.button
+              key={item}
+              type="button"
+              className="suggestion-chip"
+              data-query={item}
+              onClick={() => goToResults(item)}
+              initial={reduced ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, delay: reduced ? 0 : 0.4 + idx * 0.05 }}
+              whileHover={reduced ? undefined : { y: -2, scale: 1.05 }}
+              whileTap={reduced ? undefined : { scale: 0.96 }}
+            >
+              {item}
+            </motion.button>
+          ))}
+        </div>
+
+        {/* Nutri-Score A-E chips with neighbor magnet nudge */}
+        <div className="nutri-bar" role="list" aria-label="Nutri-Score grades A to E">
+          {NUTRI_CHIPS.map((chip, idx) => {
+            const offset =
+              hoveredChip === null || reduced
+                ? 0
+                : idx === hoveredChip
+                ? 0
+                : idx < hoveredChip
+                ? -4
+                : 4;
+            return (
+              <motion.div
+                key={chip.letter}
+                role="listitem"
+                initial={reduced ? false : { opacity: 0, y: -20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ type: "spring", stiffness: 320, damping: 20, delay: reduced ? 0 : 0.45 + idx * 0.05 }}
+              >
+                <motion.span
+                  className={`nutri-bar-chip ${chip.cls}`}
+                  title={chip.title}
+                  aria-label={`Grade ${chip.letter}`}
+                  onMouseEnter={() => setHoveredChip(idx)}
+                  onMouseLeave={() => setHoveredChip(null)}
+                  animate={{
+                    y: hoveredChip === idx && !reduced ? -5 : 0,
+                    x: offset,
+                    scale: hoveredChip === idx && !reduced ? 1.14 : 1
+                  }}
+                  transition={{ type: "spring", stiffness: 320, damping: 20 }}
+                >
+                  {chip.letter}
+                </motion.span>
+              </motion.div>
+            );
+          })}
+        </div>
+
+        {/* How it works */}
+        <section className="how-it-works" aria-labelledby="howTitle">
+          <h2 className="how-title" id="howTitle">How it works</h2>
+          <div className="how-steps">
+            {[
+              {
+                num: 1,
+                title: "Search",
+                desc: "Type a brand or product name and see every match from our database.",
+                svg: (
+                  <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+                    <motion.circle
+                      cx="28" cy="28" r="16" stroke="var(--primary)" strokeWidth="2.5"
+                      initial={reduced ? false : { pathLength: 0 }}
+                      whileInView={{ pathLength: 1 }}
+                      viewport={{ once: true, amount: 0.5 }}
+                      transition={{ duration: 0.7 }}
+                    />
+                    <motion.path
+                      d="M40 40 L56 56" stroke="var(--primary)" strokeWidth="2.5" strokeLinecap="round"
+                      initial={reduced ? false : { pathLength: 0 }}
+                      whileInView={{ pathLength: 1 }}
+                      viewport={{ once: true, amount: 0.5 }}
+                      transition={{ duration: 0.4, delay: 0.4 }}
+                    />
+                  </svg>
+                )
+              },
+              {
+                num: 2,
+                title: "Read the Score",
+                desc: "The Nutri-Score (A–E) gives you an instant picture of nutritional quality.",
+                svg: (
+                  <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+                    <motion.rect
+                      x="8" y="12" width="48" height="40" rx="8" stroke="var(--primary)" strokeWidth="2.5"
+                      initial={reduced ? false : { pathLength: 0 }}
+                      whileInView={{ pathLength: 1 }}
+                      viewport={{ once: true, amount: 0.5 }}
+                      transition={{ duration: 0.7 }}
+                    />
+                    <rect x="18" y="22" width="12" height="20" rx="4" fill="var(--status-healthy)" />
+                    <rect x="34" y="30" width="12" height="12" rx="4" fill="var(--status-moderate)" />
+                    <text x="24" y="36" fontFamily="Georgia,serif" fontSize="10" fontWeight="900" fill="white" textAnchor="middle">A</text>
+                  </svg>
+                )
+              },
+              {
+                num: 3,
+                title: "Understand It",
+                desc: "Get plain-language summaries, ingredient tags, and nutrition facts.",
+                svg: (
+                  <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+                    <motion.circle
+                      cx="32" cy="24" r="12" stroke="var(--primary)" strokeWidth="2.5"
+                      initial={reduced ? false : { pathLength: 0 }}
+                      whileInView={{ pathLength: 1 }}
+                      viewport={{ once: true, amount: 0.5 }}
+                      transition={{ duration: 0.7 }}
+                    />
+                    <motion.path
+                      d="M26 36 L38 36 L36 48 L28 48 Z" stroke="var(--primary)" strokeWidth="2.5" strokeLinejoin="round"
+                      initial={reduced ? false : { pathLength: 0 }}
+                      whileInView={{ pathLength: 1 }}
+                      viewport={{ once: true, amount: 0.5 }}
+                      transition={{ duration: 0.5, delay: 0.35 }}
+                    />
+                  </svg>
+                )
+              }
+            ].map((step, i) => (
+              <motion.div
+                key={step.num}
+                className="how-step"
+                initial={reduced ? false : { opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ duration: 0.4, delay: reduced ? 0 : i * 0.1 }}
+              >
+                <div className="how-step-num">{step.num}</div>
+                <div className="how-step-illus" aria-hidden="true">{step.svg}</div>
+                <h3>{step.title}</h3>
+                <p>{step.desc}</p>
+              </motion.div>
+            ))}
+          </div>
+        </section>
+
+        {/* Counter strip */}
+        <div className="counter-strip" role="list">
+          <div className="counter-item" role="listitem">
+            <span className="counter-num">
+              <AnimatedNumber value={indexedCount !== null ? indexedCount : 23000} suffix={indexedCount !== null ? "" : "+"} />
+            </span>
+            <span className="counter-label">Products indexed</span>
+          </div>
+          <div className="counter-item" role="listitem">
+            <span className="counter-num">A–E</span>
+            <span className="counter-label">Score grades</span>
+          </div>
+          <div className="counter-item" role="listitem">
+            <span className="counter-num"><AnimatedNumber value={100} suffix="% free" /></span>
+            <span className="counter-label">Always</span>
+          </div>
+        </div>
+
+        {/* SDG Cards with 3D hover tilt */}
+        <div className="sdg-row" role="list">
+          <motion.article
+            className="sdg-card"
+            role="listitem"
+            whileHover={reduced ? undefined : { rotateX: 3, rotateY: -4, y: -4 }}
+            transition={{ type: "spring", stiffness: 260, damping: 20 }}
+          >
+            <span className="sdg-icon" aria-hidden="true">🌱</span>
+            <div>
+              <h3>SDG 3 — Good Health</h3>
+              <p>Helping families make informed food choices to support healthier lives.</p>
+            </div>
+          </motion.article>
+
+          <motion.article
+            className="sdg-card"
+            role="listitem"
+            whileHover={reduced ? undefined : { rotateX: 3, rotateY: 4, y: -4 }}
+            transition={{ type: "spring", stiffness: 260, damping: 20 }}
+          >
+            <span className="sdg-icon" aria-hidden="true">♻️</span>
+            <div>
+              <h3>SDG 12 — Responsible Consumption</h3>
+              <p>Encouraging mindful, sustainable food decisions for people and planet.</p>
+            </div>
+          </motion.article>
+        </div>
+
+        {/* Feature Cards */}
+        <div className="features">
+          <article className="feature-card">
+            <div className="feature-icon" aria-hidden="true">🔍</div>
+            <h2>Search by name or brand</h2>
+            <p>Type a keyword and instantly see every listed product that matches.</p>
+          </article>
+          <article className="feature-card">
+            <div className="feature-icon" aria-hidden="true">✓</div>
+            <h2>Pick your product</h2>
+            <p>Tap the exact product you have from the results list.</p>
+          </article>
+          <article className="feature-card">
+            <div className="feature-icon" aria-hidden="true">✨</div>
+            <h2>Understand it</h2>
+            <p>Get ingredients, nutrition facts and a plain-language AI summary.</p>
+          </article>
+        </div>
+      </section>
+    </main>
+  );
+}

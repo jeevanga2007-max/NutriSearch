@@ -3,113 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sign up — NutriSearch</title>
-
-    <link rel="stylesheet" href="style.css">
+    <title>Know What's Really in Your Food — NutriSearch</title>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("nutrisearch_theme");
+          var theme = (saved === "light" || saved === "dark")
+            ? saved
+            : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          document.documentElement.dataset.theme = theme;
+        } catch (e) {}
+      })();
+    </script>
+  <script type="module" crossorigin src="/assets/index-BuvEclpb.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-DEk4fmRr.css">
 </head>
-
 <body>
-
-    <!-- Navigation Bar -->
-    <header class="navbar">
-        <a href="index.html" class="logo">
-            <span>NutriSearch</span>
-        </a>
-
-        <nav class="nav-links">
-            <a href="index.html">Home</a>
-            <a href="profile.html">Saved</a>
-            <a href="login.html" class="login-btn">Log in</a>
-        </nav>
-    </header>
-
-
-    <main>
-        <section class="auth-page">
-            <div class="page-container">
-                <div class="auth-card">
-
-                    <!-- Left brand panel -->
-                    <aside class="auth-brand">
-                        <span class="auth-logo">NutriSearch</span>
-                        <h2>Start checking smarter</h2>
-                        <p>Create a free account to save the products you look up and understand what is in them.</p>
-                        <ul>
-                            <li>✓ Free to use</li>
-                            <li>✓ Save and revisit products</li>
-                            <li>✓ Plain-language ingredient insights</li>
-                        </ul>
-                    </aside>
-
-                    <!-- Right form panel -->
-                    <form class="auth-form" id="signupForm" novalidate>
-                        <h1>Create your account</h1>
-                        <p class="auth-sub">Join NutriSearch to save products and check ingredients.</p>
-
-                        <div class="form-field">
-                            <label for="name">Full name</label>
-                            <div class="input-box">
-                                <span aria-hidden="true">👤</span>
-                                <input type="text" id="name" placeholder="Your full name" required autocomplete="name">
-                            </div>
-                        </div>
-
-                        <div class="form-field">
-                            <label for="email">Email</label>
-                            <div class="input-box">
-                                <span aria-hidden="true">✉</span>
-                                <input type="email" id="email" placeholder="you@example.com" required autocomplete="email">
-                            </div>
-                        </div>
-
-                        <div class="form-field">
-                            <label for="password">Password</label>
-                            <div class="input-box">
-                                <span aria-hidden="true">🔒</span>
-                                <input type="password" id="password" placeholder="At least 8 characters" minlength="8" required autocomplete="new-password">
-                                <button type="button" class="eye-btn" data-toggle-password aria-label="Show password">👁</button>
-                            </div>
-                        </div>
-
-                        <div class="form-field">
-                            <label for="confirm">Confirm password</label>
-                            <div class="input-box">
-                                <span aria-hidden="true">🔒</span>
-                                <input type="password" id="confirm" placeholder="Re-enter your password" required autocomplete="new-password">
-                                <button type="button" class="eye-btn" data-toggle-password aria-label="Show password">👁</button>
-                            </div>
-                        </div>
-
-                        <label class="check-label">
-                            <input type="checkbox" required>
-                            I agree to the Terms and Privacy Policy
-                        </label>
-
-                        <p id="authMessage" class="auth-message" role="alert" hidden></p>
-                        <button type="submit" class="btn-primary full">Create account</button>
-                        <div class="divider">or</div>
-                        <div id="googleSignIn" class="google-signin full"></div>
-
-                        <p class="switch-text">
-                            Already have an account?
-                            <a href="login.html" class="link-green">Log in</a>
-                        </p>
-                    </form>
-
-                </div>
-            </div>
-        </section>
-    </main>
-
-
-    <!-- Footer -->
-    <footer class="footer">
-        Built for SDG 3 (Good Health &amp; Well-being) and SDG 12
-        (Responsible Consumption)
-    </footer>
-
-    <script src="script.js"></script>
-    <script src="motion.js"></script>
-
+    <div id="root"></div>
 </body>
 </html>

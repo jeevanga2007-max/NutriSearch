@@ -3,119 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Product details — NutriSearch</title>
-
-    <link rel="stylesheet" href="style.css">
+    <title>Know What's Really in Your Food — NutriSearch</title>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("nutrisearch_theme");
+          var theme = (saved === "light" || saved === "dark")
+            ? saved
+            : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          document.documentElement.dataset.theme = theme;
+        } catch (e) {}
+      })();
+    </script>
+  <script type="module" crossorigin src="/assets/index-BuvEclpb.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-DEk4fmRr.css">
 </head>
-
 <body>
-
-    <!-- Navigation Bar -->
-    <header class="navbar">
-        <a href="index.html" class="logo">
-            <span>NutriSearch</span>
-        </a>
-
-        <nav class="nav-links">
-            <a href="index.html" class="active">Home</a>
-            <a href="profile.html">Saved</a>
-            <a href="login.html" class="login-btn">Log in</a>
-        </nav>
-    </header>
-
-
-    <main>
-        <section class="product-page" id="product">
-            <div class="page-container">
-
-                <a href="results.html" class="back-link" id="backLink">← Back to results</a>
-
-                <!-- Loading / error status -->
-                <p class="status-message" id="status" role="status" aria-live="polite">Loading product...</p>
-
-                <div class="product-layout" id="productLayout" hidden>
-
-                    <!-- Left column -->
-                    <div class="product-side">
-                        <div class="product-image">
-                            <img id="detailImage" alt="" hidden>
-                            <span id="detailFallback" aria-hidden="true">📦</span>
-                        </div>
-
-                        <button type="button" class="btn-primary full" id="saveBtn">
-                            ♡ Save to my list
-                        </button>
-                    </div>
-
-                    <!-- Right column -->
-                    <div class="product-main">
-
-                        <span class="product-brand" id="detailBrand"></span>
-                        <h1 id="detailName"></h1>
-
-                        <div class="score-row">
-                            <!-- nutri-badge-wrap + ring SVG injected by motion.js around this element -->
-                            <span class="nutri-badge nutri-lg" id="detailBadge"></span>
-                            <strong id="detailScore"></strong>
-                            <span id="detailSize"></span>
-                        </div>
-
-                        <!-- Highlights + summary -->
-                        <div class="ai-box">
-                            <div class="ai-head">✨ Quick highlights</div>
-                            <div class="tag-list" id="detailHighlights"></div>
-                            <p id="detailSummary"></p>
-                            <p class="ai-note">
-                                Based on simple rules, as general guidance only. Not medical advice.
-                            </p>
-                        </div>
-
-                        <!-- Personalised assessment -->
-                        <section class="personalized-assessment detail-card" id="personalizedAssessment"
-                                 aria-labelledby="assessmentHeading" aria-live="polite">
-                            <h2 id="assessmentHeading">Your preference assessment</h2>
-                            <p id="assessmentStatus" class="assessment-status" role="status">Personalization is optional. Loading your assessment...</p>
-                            <p id="assessmentAiNote" class="assessment-ai-note"></p>
-                            <ul id="assessmentReasons" class="assessment-reasons"></ul>
-                            <div class="assessment-alternatives">
-                                <h3>Similar catalog products</h3>
-                                <p id="alternativesMessage"></p>
-                                <div id="alternativeList" class="alternative-list"></div>
-                            </div>
-                            <p class="ai-note">Product data can be incomplete. This is general food information, not medical advice, and is not a determination that a product is safe to eat.</p>
-                        </section>
-
-                        <!-- Ingredients and Nutrition -->
-                        <div class="detail-grid">
-
-                            <div class="detail-card">
-                                <h3>Ingredients</h3>
-                                <div class="tag-list" id="detailIngredients"></div>
-                            </div>
-
-                            <div class="detail-card">
-                                <h3>Nutrition per 100 g</h3>
-                                <div id="detailNutrition"></div>
-                            </div>
-
-                        </div>
-
-                    </div>
-                </div>
-
-            </div>
-        </section>
-    </main>
-
-
-    <!-- Footer -->
-    <footer class="footer">
-        Built for SDG 3 (Good Health &amp; Well-being) and SDG 12
-        (Responsible Consumption)
-    </footer>
-
-    <script src="script.js"></script>
-    <script src="motion.js"></script>
-
+    <div id="root"></div>
 </body>
 </html>

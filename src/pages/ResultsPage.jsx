@@ -1,0 +1,212 @@
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
+import { getFromServer, isSafeImage } from "@/lib/api";
+import { NutriBadge, useReducedMotionPref } from "@/components/MotionPrimitives";
+
+const FILTERS = [
+  { key: "all", label: "All" },
+  { key: "a", label: "Score A" },
+  { key: "b", label: "Score B" },
+  { key: "c", label: "Score C" },
+  { key: "d", label: "Score D" },
+  { key: "e", label: "Score E" }
+];
+
+export default function ResultsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialQuery = searchParams.get("q") || "";
+  const [inputValue, setInputValue] = useState(initialQuery);
+  const [allProducts, setAllProducts] = useState([]);
+  const [scoreFilter, setScoreFilter] = useState("all");
+  const [loading, setLoading] = useState(false);
+  const [statusMsg, setStatusMsg] = useState("");
+  const [statusError, setStatusError] = useState(false);
+  const reduced = useReducedMotionPref();
+
+  useEffect(() => {
+    setInputValue(initialQuery);
+    let cancelled = false;
+
+    async function load() {
+      if (initialQuery.trim().length < 2) {
+        setAllProducts([]);
+        setLoading(false);
+        setStatusError(false);
+        setStatusMsg("Type a product or brand in the search box above.");
+        return;
+      }
+
+      setLoading(true);
+      setStatusError(false);
+      setStatusMsg("");
+      try {
+        const data = await getFromServer("/api/products/search?q=" + encodeURIComponent(initialQuery));
+        if (cancelled) return;
+        setAllProducts(data.products || []);
+      } catch (err) {
+        if (cancelled) return;
+        setAllProducts([]);
+        setStatusError(true);
+        setStatusMsg(err.message);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [initialQuery]);
+
+  const shown = allProducts.filter((p) => scoreFilter === "all" || p.score === scoreFilter);
+  const word = shown.length === 1 ? "product" : "products";
+  const titleText =
+    initialQuery.trim().length >= 2 && !loading && !statusError
+      ? `${shown.length} ${word} found for “${initialQuery}”`
+      : "Search for a product";
+
+  const emptyMessage =
+    !loading && !statusError && initialQuery.trim().length >= 2 && shown.length === 0
+      ? "No products match. Try another name, brand or score."
+      : statusMsg;
+
+  function handleSearch(e) {
+    e.preventDefault();
+    setScoreFilter("all");
+    setSearchParams({ q: inputValue.trim() });
+  }
+
+  return (
+    <main>
+      <section className="search-page" id="results">
+        <div className="page-container">
+          <form className="search-form wide" id="searchForm" role="search" onSubmit={handleSearch}>
+            <span className="search-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <circle cx="10.8" cy="10.8" r="6.5" />
+                <path d="m16 16 4.5 4.5" />
+              </svg>
+            </span>
+            <input
+              type="search"
+              id="searchInput"
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              placeholder="Search a product or brand..."
+              aria-label="Search for a food product"
+              autoComplete="off"
+            />
+            <button type="submit">Search</button>
+          </form>
+
+          <div className="results-header">
+            <h2 id="resultsTitle">{titleText}</h2>
+          </div>
+
+          <div className="filter-chips" role="group" aria-label="Filter by Nutri-Score">
+            {FILTERS.map((f) => {
+              const active = scoreFilter === f.key;
+              return (
+                <button
+                  key={f.key}
+                  type="button"
+                  className={`filter-chip${active ? " active" : ""}`}
+                  data-filter={f.key}
+                  aria-pressed={active}
+                  onClick={() => setScoreFilter(f.key)}
+                >
+                  {active && (
+                    <motion.span
+                      className="filter-chip-active-pill"
+                      layoutId="filter-active-pill"
+                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                    />
+                  )}
+                  <span>{f.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <p
+            className={`status-message${statusError ? " error" : ""}`}
+            id="status"
+            role="status"
+            aria-live="polite"
+          >
+            {emptyMessage}
+          </p>
+
+          {loading ? (
+            <div className="product-grid" aria-label="Loading search results">
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="skeleton-card">
+                  <div className="skeleton-thumb" />
+                  <div className="skeleton-line" style={{ width: "45%" }} />
+                  <div className="skeleton-line" style={{ width: "85%" }} />
+                  <div className="skeleton-line" style={{ width: "60%" }} />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <motion.div className="product-grid" id="productGrid" aria-live="polite" aria-label="Search results" layout>
+              <AnimatePresence mode="popLayout">
+                {shown.map((product, idx) => (
+                  <motion.article
+                    key={product.code}
+                    layout={!reduced}
+                    className="product-card"
+                    initial={reduced ? false : { opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduced ? undefined : { opacity: 0, scale: 0.95 }}
+                    transition={{ duration: 0.24, delay: reduced ? 0 : Math.min(idx * 0.03, 0.25) }}
+                    whileHover={reduced ? undefined : { y: -4 }}
+                  >
+                    <div className="product-thumb">
+                      {isSafeImage(product.image) ? (
+                        <img src={product.image} alt="" loading="lazy" />
+                      ) : (
+                        <span className="thumb-fallback" aria-hidden="true">📦</span>
+                      )}
+                    </div>
+                    <div className="product-info">
+                      <span className="product-brand">{product.brand}</span>
+                      <h3>{product.name}</h3>
+                      <div className="product-meta">
+                        <span className="product-size">{product.size}</span>
+                        <NutriBadge score={product.score} estimated={Boolean(product.estimated)} />
+                      </div>
+                      <Link
+                        to={`/product.html?code=${encodeURIComponent(product.code)}&q=${encodeURIComponent(initialQuery)}`}
+                        className="btn-outline product-card-link"
+                      >
+                        Check product
+                      </Link>
+                    </div>
+                  </motion.article>
+                ))}
+              </AnimatePresence>
+            </motion.div>
+          )}
+
+          {!loading && !statusError && shown.length === 0 && initialQuery.trim().length >= 2 && (
+            <div style={{ textAlign: "center", padding: "18px 0" }}>
+              <svg width="96" height="64" viewBox="0 0 96 64" fill="none" aria-hidden="true" style={{ opacity: 0.55 }}>
+                <line x1="12" y1="52" x2="84" y2="52" stroke="var(--text-secondary)" strokeWidth="2.5" strokeLinecap="round" />
+                <rect x="24" y="24" width="18" height="24" rx="4" stroke="var(--primary)" strokeWidth="2" strokeDasharray="3 3" />
+                <rect x="52" y="18" width="20" height="30" rx="4" stroke="var(--text-secondary)" strokeWidth="2" strokeDasharray="3 3" />
+              </svg>
+            </div>
+          )}
+
+          <p className="add-link">
+            Can't find your product?{" "}
+            <Link to="/add-product.html">Add it</Link>
+          </p>
+        </div>
+      </section>
+    </main>
+  );
+}

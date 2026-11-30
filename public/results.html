@@ -3,113 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Search results — NutriSearch</title>
-
-    <link rel="stylesheet" href="style.css">
+    <title>Know What's Really in Your Food — NutriSearch</title>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("nutrisearch_theme");
+          var theme = (saved === "light" || saved === "dark")
+            ? saved
+            : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          document.documentElement.dataset.theme = theme;
+        } catch (e) {}
+      })();
+    </script>
+  <script type="module" crossorigin src="/assets/index-BuvEclpb.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-DEk4fmRr.css">
 </head>
-
 <body>
-
-    <!-- Navigation Bar -->
-    <header class="navbar">
-        <a href="index.html" class="logo">
-            <span>NutriSearch</span>
-        </a>
-
-        <nav class="nav-links">
-            <a href="index.html" class="active">Home</a>
-            <a href="profile.html">Saved</a>
-            <a href="login.html" class="login-btn">Log in</a>
-        </nav>
-    </header>
-
-
-    <main>
-        <section class="search-page" id="results">
-            <div class="page-container">
-
-                <form class="search-form wide" id="searchForm" role="search">
-
-                    <span class="search-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24">
-                            <circle cx="10.8" cy="10.8" r="6.5"></circle>
-                            <path d="m16 16 4.5 4.5"></path>
-                        </svg>
-                    </span>
-
-                    <input
-                        type="search"
-                        id="searchInput"
-                        placeholder="Search a product or brand..."
-                        aria-label="Search for a food product"
-                        autocomplete="off"
-                    >
-
-                    <button type="submit">Search</button>
-
-                </form>
-
-
-                <div class="results-header">
-                    <h2 id="resultsTitle">Search for a product</h2>
-                </div>
-
-
-                <!-- Nutri-Score Filters -->
-                <div class="filter-chips" role="group" aria-label="Filter by Nutri-Score">
-                    <button type="button" class="filter-chip active" data-filter="all">All</button>
-                    <button type="button" class="filter-chip" data-filter="a">Score A</button>
-                    <button type="button" class="filter-chip" data-filter="b">Score B</button>
-                    <button type="button" class="filter-chip" data-filter="c">Score C</button>
-                    <button type="button" class="filter-chip" data-filter="d">Score D</button>
-                    <button type="button" class="filter-chip" data-filter="e">Score E</button>
-                </div>
-
-
-                <!-- Loading / error status (aria-live for screen readers) -->
-                <p class="status-message" id="status" role="status" aria-live="polite"></p>
-
-
-                <!-- Product Grid (cards added by script.js from the template) -->
-                <div class="product-grid" id="productGrid" aria-live="polite" aria-label="Search results"></div>
-
-                <p class="add-link">
-                    Can't find your product? <a href="add-product.html">Add it</a>
-                </p>
-
-            </div>
-        </section>
-
-
-        <!-- Card template — script.js clones this for every product -->
-        <template id="productCardTemplate">
-            <article class="product-card">
-                <div class="product-thumb">
-                    <img alt="" hidden>
-                    <span class="thumb-fallback" aria-hidden="true">📦</span>
-                </div>
-                <div class="product-info">
-                    <span class="product-brand"></span>
-                    <h3></h3>
-                    <div class="product-meta">
-                        <span class="product-size"></span>
-                        <span class="nutri-badge"></span>
-                    </div>
-                    <button type="button" class="btn-outline">Check product</button>
-                </div>
-            </article>
-        </template>
-    </main>
-
-
-    <!-- Footer -->
-    <footer class="footer">
-        Built for SDG 3 (Good Health &amp; Well-being) and SDG 12
-        (Responsible Consumption)
-    </footer>
-
-    <script src="script.js"></script>
-    <script src="motion.js"></script>
-
+    <div id="root"></div>
 </body>
 </html>

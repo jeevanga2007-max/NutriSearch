@@ -124,6 +124,29 @@ router.post("/suggestions/:id/reject", async function (req, res, next) {
     }
 });
 
+// Real-time inventory grade counts (for all admins)
+router.get("/products/stats", async function (req, res, next) {
+    try {
+        const products = await getCollection();
+        const [total, a, b, c, d, e] = await Promise.all([
+            products.countDocuments({}),
+            products.countDocuments({ nutriscore_grade: { $in: ["a", "A"] } }),
+            products.countDocuments({ nutriscore_grade: { $in: ["b", "B"] } }),
+            products.countDocuments({ nutriscore_grade: { $in: ["c", "C"] } }),
+            products.countDocuments({ nutriscore_grade: { $in: ["d", "D"] } }),
+            products.countDocuments({ nutriscore_grade: { $in: ["e", "E"] } })
+        ]);
+        const unrated = Math.max(0, total - (a + b + c + d + e));
+        res.set("Cache-Control", "no-store");
+        res.json({
+            total: total,
+            gradeCounts: { a: a, b: b, c: c, d: d, e: e, unrated: unrated }
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
 // List inventory products (searchable & paginated, for all admins)
 router.get("/products", async function (req, res, next) {
     try {

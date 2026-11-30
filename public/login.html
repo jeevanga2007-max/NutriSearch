@@ -3,96 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Log in — NutriSearch</title>
-
-    <link rel="stylesheet" href="style.css">
+    <title>Know What's Really in Your Food — NutriSearch</title>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("nutrisearch_theme");
+          var theme = (saved === "light" || saved === "dark")
+            ? saved
+            : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          document.documentElement.dataset.theme = theme;
+        } catch (e) {}
+      })();
+    </script>
+  <script type="module" crossorigin src="/assets/index-BuvEclpb.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-DEk4fmRr.css">
 </head>
-
 <body>
-
-    <!-- Navigation Bar -->
-    <header class="navbar">
-        <a href="index.html" class="logo">
-            <span>NutriSearch</span>
-        </a>
-
-        <nav class="nav-links">
-            <a href="index.html">Home</a>
-            <a href="profile.html">Saved</a>
-            <a href="login.html" class="login-btn">Log in</a>
-        </nav>
-    </header>
-
-
-    <main>
-        <section class="auth-page">
-            <div class="page-container">
-                <div class="auth-card">
-
-                    <!-- Left brand panel (hidden on mobile) -->
-                    <aside class="auth-brand">
-                        <span class="auth-logo">NutriSearch</span>
-                        <h2>Save the products you check</h2>
-                        <p>Log in to keep a list of the foods you have looked up and revisit them anytime.</p>
-                        <ul>
-                            <li>✓ Save products to your list</li>
-                            <li>✓ See your checked history</li>
-                            <li>✓ Get AI ingredient summaries</li>
-                        </ul>
-                    </aside>
-
-                    <!-- Right form panel -->
-                    <form class="auth-form" id="loginForm" novalidate>
-                        <h1>Welcome back</h1>
-                        <p class="auth-sub">Log in to see and manage your saved products.</p>
-
-                        <div class="form-field">
-                            <label for="email">Email</label>
-                            <div class="input-box">
-                                <span aria-hidden="true">✉</span>
-                                <input type="email" id="email" placeholder="you@example.com" required autocomplete="email">
-                            </div>
-                        </div>
-
-                        <div class="form-field">
-                            <label for="password">Password</label>
-                            <div class="input-box">
-                                <span aria-hidden="true">🔒</span>
-                                <input type="password" id="password" placeholder="••••••••" required autocomplete="current-password">
-                                <button type="button" class="eye-btn" data-toggle-password aria-label="Show password">👁</button>
-                            </div>
-                        </div>
-
-                        <div class="form-row">
-                            <label class="check-label"><input type="checkbox" autocomplete="off"> Remember me</label>
-                            <a href="forgot-password.html" class="link-green">Forgot password?</a>
-                        </div>
-
-                        <p id="authMessage" class="auth-message" role="alert" hidden></p>
-                        <button type="submit" class="btn-primary full">Log in</button>
-                        <div class="divider">or</div>
-                        <div id="googleSignIn" class="google-signin full"></div>
-
-                        <p class="switch-text">
-                            Don't have an account?
-                            <a href="signup.html" class="link-green">Sign up</a>
-                        </p>
-                    </form>
-
-                </div>
-            </div>
-        </section>
-    </main>
-
-
-    <!-- Footer -->
-    <footer class="footer">
-        Built for SDG 3 (Good Health &amp; Well-being) and SDG 12
-        (Responsible Consumption)
-    </footer>
-
-    <script src="script.js"></script>
-    <script src="motion.js"></script>
-
+    <div id="root"></div>
 </body>
 </html>
