@@ -10,7 +10,8 @@ const FILTERS = [
   { key: "b", label: "Score B" },
   { key: "c", label: "Score C" },
   { key: "d", label: "Score D" },
-  { key: "e", label: "Score E" }
+  { key: "e", label: "Score E" },
+  { key: "unrated", label: "Not Graded" }
 ];
 
 export default function ResultsPage() {
@@ -60,7 +61,11 @@ export default function ResultsPage() {
     };
   }, [initialQuery]);
 
-  const shown = allProducts.filter((p) => scoreFilter === "all" || p.score === scoreFilter);
+  const shown = allProducts.filter((p) => {
+    if (scoreFilter === "all") return true;
+    if (scoreFilter === "unrated") return !p.score;
+    return p.score === scoreFilter;
+  });
   const word = shown.length === 1 ? "product" : "products";
   const titleText =
     initialQuery.trim().length >= 2 && !loading && !statusError
