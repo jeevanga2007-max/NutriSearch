@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import SoftAurora from "@/components/SoftAurora";
+import FoodScanningIllustration from "@/components/FoodScanningIllustration";
+import LoginScanDashboardIllustration from "@/components/LoginScanDashboardIllustration";
 import { authRequest } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useReducedMotionPref } from "@/components/MotionPrimitives";
 
-function AuthSplitLayout({ title, subtitle, children }) {
+function AuthSplitLayout({ title, subtitle, illustration, children }) {
   const { theme } = useTheme();
   return (
     <main>
@@ -34,6 +36,7 @@ function AuthSplitLayout({ title, subtitle, children }) {
                 <h2>{title}</h2>
                 <p>{subtitle}</p>
               </div>
+              {illustration || <FoodScanningIllustration />}
               <div className="auth-label-stamps" aria-hidden="true">
                 <span className="nutri-badge nutri-a">A</span>
                 <span className="nutri-badge nutri-b">B</span>
@@ -91,7 +94,7 @@ function GoogleSignInBlock({ mode, onSuccess, onError }) {
             size: "large",
             text: mode === "signup" ? "signup_with" : "continue_with",
             shape: "rectangular",
-            width: Math.min(360, containerRef.current.clientWidth || 340)
+            width: Math.max(220, Math.min(340, containerRef.current.clientWidth || 320))
           });
         };
 
@@ -178,6 +181,7 @@ export function LoginPage() {
     <AuthSplitLayout
       title="Welcome back to clearer food labels"
       subtitle="Log in to see personalized ingredient assessments, manage your dietary preferences, and save products."
+      illustration={<LoginScanDashboardIllustration />}
     >
       <motion.form
         className="auth-card"
