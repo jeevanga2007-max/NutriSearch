@@ -50,6 +50,7 @@ router.get("/suggestions", async function (req, res, next) {
                     brand: doc.brands || "",
                     size: doc.quantity || "",
                     ingredients: doc.ingredients_text || "",
+                    categoryTags: Array.isArray(doc.categories_tags) ? doc.categories_tags : [],
                     energy: doc["energy-kcal_100g"] ?? null,
                     fat: doc["fat_100g"] ?? null,
                     sugars: doc["sugars_100g"] ?? null,
