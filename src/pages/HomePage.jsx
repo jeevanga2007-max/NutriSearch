@@ -34,7 +34,7 @@ function FloatingPack({ pack, idx, smoothMouseX, smoothMouseY, reduced }) {
         left: pack.x,
         top: pack.y,
         color: "var(--primary)",
-        opacity: 0.16,
+        opacity: 0.11,
         x: reduced ? 0 : px,
         y: reduced ? 0 : py
       }}
@@ -159,10 +159,10 @@ export default function HomePage() {
       >
         <div className="hero-aurora-bg" aria-hidden="true">
           <SoftAurora
-            color1={theme === "dark" ? "#3DAA68" : "#238B50"}
-            color2={theme === "dark" ? "#196F3D" : "#2DDE8A"}
+            color1={theme === "dark" ? "#36A96B" : "#238B55"}
+            color2={theme === "dark" ? "#193B29" : "#C5D6C1"}
             lightMode={theme === "light"}
-            opacity={theme === "dark" ? 0.28 : 0.16}
+            opacity={theme === "dark" ? 0.26 : 0.14}
             speed={0.45}
             enableMouseInteraction={false}
             clickPulse={false}

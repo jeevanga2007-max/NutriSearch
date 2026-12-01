@@ -19,29 +19,31 @@
 :root {
     color-scheme: light;
 
-    /* ── Core surfaces ── */
-    --bg-page:              #F7F5F0;   /* warm off-white, like a food label */
-    --bg-navbar:            #FFFFFF;
-    --bg-card:              #FFFFFF;
-    --bg-surface-secondary: #EDF2EB;
-    --bg-hero-grain:        rgba(247,245,240,0.92);
+    /* ── Core surfaces (Darker Muted Sage) ── */
+    --bg-page:              #EEF2EA;
+    --bg-navbar:            #F5F7F1;
+    --bg-card:              #F5F7F1;
+    --bg-surface-secondary: #E3EAE0;
+    --sage-soft:            #DAE4D6;
+    --pale-green:           #C5D6C1;
+    --bg-hero-grain:        rgba(238,242,234,0.92);
 
     /* ── Brand & interaction ── */
-    --primary:              #238B50;   /* fresh green */
-    --primary-hover:        #196F3D;
-    --accent:               #238B50;
-    --on-primary:           #FFFFFF;
+    --primary:              #238B55;
+    --primary-hover:        #1B6E43;
+    --accent:               #238B55;
+    --on-primary:           #F5F7F1;
 
     /* ── Typography & borders ── */
-    --text-primary:         #17251E;   /* deep forest-green-black */
-    --text-secondary:       #66776B;
-    --border-color:         #DDE7DA;
+    --text-primary:         #172B20;
+    --text-secondary:       #5C7062;
+    --border-color:         #C4D5C0;
 
-    /* ── Extended palette (new) ── */
-    --warm-cream:           #FAF8F3;
-    --rule-line:            rgba(23,37,30,0.10);
+    /* ── Extended palette ── */
+    --warm-cream:           #E3EAE0;
+    --rule-line:            rgba(23,43,32,0.10);
     --scanner-green:        #2DDE8A;
-    --glow-green:           rgba(35,139,80,0.22);
+    --glow-green:           rgba(35,139,85,0.22);
     --amber:                #E8A020;
     --amber-bg:             #FDF4E0;
 
@@ -94,28 +96,28 @@
 [data-theme="dark"] {
     color-scheme: dark;
 
-    --bg-main:              #090E0B;
-    --bg-surface:           #0F1A13;
-    --bg-elevated:          #162019;
+    --bg-main:              #07150F;
+    --bg-surface:           #0D1D14;
+    --bg-elevated:          #14271B;
     --bg-page:              var(--bg-main);
     --bg-navbar:            var(--bg-surface);
-    --bg-card:              var(--bg-surface);
-    --bg-surface-secondary: var(--bg-elevated);
-    --bg-hero-grain:        rgba(9,14,11,0.92);
-    --warm-cream:           #0F1A13;
+    --bg-card:              var(--bg-elevated);
+    --bg-surface-secondary: var(--bg-surface);
+    --bg-hero-grain:        rgba(7,21,15,0.92);
+    --warm-cream:           #0D1D14;
 
-    --primary:              #3DAA68;
-    --primary-hover:        #2E8853;
-    --accent:               #4FC880;
-    --on-primary:           #060D09;
+    --primary:              #36A96B;
+    --primary-hover:        #2B8A56;
+    --accent:               #36A96B;
+    --on-primary:           #07150F;
 
-    --text-primary:         #EFF7F2;
-    --text-secondary:       #8FA899;
-    --border-color:         #1E2E24;
-    --rule-line:            rgba(239,247,242,0.08);
+    --text-primary:         #EDF4ED;
+    --text-secondary:       #91A99A;
+    --border-color:         #243A2C;
+    --rule-line:            rgba(237,244,237,0.09);
 
     --scanner-green:        #38F0A0;
-    --glow-green:           rgba(61,170,104,0.30);
+    --glow-green:           rgba(54,169,107,0.30);
     --amber:                #E8A020;
     --amber-bg:             #231A05;
 
@@ -188,6 +190,208 @@ main {
     flex: 1;
     display: flex;
     flex-direction: column;
+    position: relative;
+    z-index: 1;
+}
+
+/* =========================
+   Abstract Food Geometry Background Layer
+========================= */
+.abstract-bg-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.abstract-bg-parallax {
+    position: absolute;
+    inset: -14px;
+    pointer-events: none;
+}
+
+.abstract-bg-patch {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.abstract-bg-patch-tl {
+    width: 48vw;
+    height: 48vw;
+    max-width: 620px;
+    max-height: 620px;
+    top: -16vw;
+    left: -12vw;
+    background: radial-gradient(circle, rgba(226, 237, 225, 0.72) 0%, rgba(238, 243, 235, 0.35) 52%, transparent 74%);
+}
+
+.abstract-bg-patch-br {
+    width: 52vw;
+    height: 52vw;
+    max-width: 680px;
+    max-height: 680px;
+    bottom: -18vw;
+    right: -14vw;
+    background: radial-gradient(circle, rgba(200, 220, 203, 0.42) 0%, rgba(35, 139, 85, 0.06) 50%, transparent 74%);
+}
+
+[data-theme="dark"] .abstract-bg-patch-tl {
+    background: radial-gradient(circle, rgba(54, 169, 107, 0.12) 0%, rgba(25, 59, 41, 0.35) 55%, transparent 75%);
+}
+
+[data-theme="dark"] .abstract-bg-patch-br {
+    background: radial-gradient(circle, rgba(36, 82, 56, 0.20) 0%, rgba(13, 29, 20, 0.30) 55%, transparent 75%);
+}
+
+.abstract-bg-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.abstract-dot {
+    fill: #238B55;
+    opacity: 0.16;
+}
+[data-theme="dark"] .abstract-dot {
+    fill: #36A96B;
+    opacity: 0.16;
+}
+
+.abstract-shape-soft {
+    fill: #DAE4D6;
+    opacity: 0.55;
+}
+[data-theme="dark"] .abstract-shape-soft {
+    fill: #193B29;
+    opacity: 0.42;
+}
+
+.abstract-shape-pale {
+    fill: #C5D6C1;
+    opacity: 0.42;
+}
+[data-theme="dark"] .abstract-shape-pale {
+    fill: #245238;
+    opacity: 0.34;
+}
+
+.abstract-ring {
+    stroke: #C4D5C0;
+    stroke-width: 1.4;
+    opacity: 0.58;
+}
+[data-theme="dark"] .abstract-ring {
+    stroke: #36A96B;
+    opacity: 0.18;
+}
+
+.abstract-line {
+    stroke: #C4D5C0;
+    stroke-width: 1.2;
+    opacity: 0.55;
+}
+[data-theme="dark"] .abstract-line {
+    stroke: #245238;
+    opacity: 0.45;
+}
+
+.abstract-line-accent {
+    stroke: #238B55;
+    stroke-width: 1.4;
+    opacity: 0.16;
+}
+[data-theme="dark"] .abstract-line-accent {
+    stroke: #36A96B;
+    opacity: 0.22;
+}
+
+@keyframes abstractFloatSlow {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    50%      { transform: translate3d(8px, -12px, 0); }
+}
+
+@keyframes abstractFloatRev {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    50%      { transform: translate3d(-10px, 10px, 0); }
+}
+
+.abstract-float-slow {
+    animation: abstractFloatSlow 22s ease-in-out infinite;
+    will-change: transform;
+}
+
+.abstract-float-rev {
+    animation: abstractFloatRev 26s ease-in-out infinite;
+    will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .abstract-float-slow,
+    .abstract-float-rev {
+        animation: none;
+    }
+}
+
+/* Hero-specific subtle food geometry overlay */
+.hero-geometry-layer {
+    position: absolute;
+    inset: -16px;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+}
+
+.hero-geometry-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.hero-geo-dot {
+    fill: var(--primary);
+    opacity: 0.22;
+}
+
+.hero-geo-circle {
+    fill: var(--sage-soft, rgba(226, 237, 225, 0.55));
+    opacity: 0.42;
+}
+[data-theme="dark"] .hero-geo-circle {
+    fill: #162019;
+    opacity: 0.42;
+}
+
+.hero-geo-leaf {
+    fill: var(--pale-green, rgba(200, 220, 203, 0.5));
+    opacity: 0.34;
+}
+[data-theme="dark"] .hero-geo-leaf {
+    fill: #1E2E24;
+    opacity: 0.44;
+}
+
+.hero-geo-ring {
+    stroke: var(--pale-green, #C8DCCB);
+    stroke-width: 1.4;
+    opacity: 0.65;
+}
+[data-theme="dark"] .hero-geo-ring {
+    stroke: #3DAA68;
+    opacity: 0.16;
+}
+
+.hero-geo-curve {
+    stroke: var(--primary);
+    stroke-width: 1.25;
+    opacity: 0.16;
+}
+[data-theme="dark"] .hero-geo-curve {
+    stroke: #3DAA68;
+    opacity: 0.18;
 }
 
 a { text-decoration: none; color: inherit; }
@@ -1136,7 +1340,7 @@ main { flex: 1; }
 .profile-page {
     flex: 1;
     padding: 36px 30px 48px;
-    background-color: var(--page-background);
+    background-color: transparent;
 }
 
 
