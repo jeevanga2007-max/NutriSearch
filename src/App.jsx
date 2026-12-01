@@ -4,6 +4,7 @@ import { ThemeProvider } from "@/context/ThemeContext";
 import { AuthProvider } from "@/context/AuthContext";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import AbstractBackground from "@/components/AbstractBackground";
 import { LenisSmoothScroll, PageTransition, ScrollProgressBar } from "@/components/MotionPrimitives";
 import HomePage from "@/pages/HomePage";
 import ResultsPage from "@/pages/ResultsPage";
@@ -117,6 +118,7 @@ export default function App() {
     <ThemeProvider>
       <AuthProvider>
         <BrowserRouter>
+          <AbstractBackground />
           <LenisSmoothScroll />
           <ScrollProgressBar />
           <Navbar />
