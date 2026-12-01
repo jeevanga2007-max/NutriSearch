@@ -11,6 +11,7 @@ export default function AddProductPage() {
     brand: "",
     size: "",
     ingredients: "",
+    categoryTags: "",
     energy: "",
     fat: "",
     saturatedFat: "",
@@ -43,7 +44,7 @@ export default function AddProductPage() {
       const data = await postToServer("/api/products", body);
       setStatus({ text: data.message || "Submitted for admin review!", error: false, success: true });
       setForm({
-        code: "", name: "", brand: "", size: "", ingredients: "",
+        code: "", name: "", brand: "", size: "", ingredients: "", categoryTags: "",
         energy: "", fat: "", saturatedFat: "", carbohydrates: "",
         sugars: "", fiber: "", proteins: "", salt: ""
       });
@@ -103,6 +104,14 @@ export default function AddProductPage() {
               <div className="input-box">
                 <textarea id="ingredients" name="ingredients" rows={3} maxLength={1500} placeholder="Copy them from the label, separated by commas" value={form.ingredients} onChange={(e) => updateField("ingredients", e.target.value)} />
               </div>
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="categoryTags">Category tags (optional)</label>
+              <div className="input-box">
+                <input id="categoryTags" name="categoryTags" maxLength={300} placeholder="e.g. dairy, milk, beverages" value={form.categoryTags} onChange={(e) => updateField("categoryTags", e.target.value)} />
+              </div>
+              <small>Separate categories with commas. An admin will review them before publishing.</small>
             </div>
 
             <div className="section-label">Nutrition per 100 g (optional)</div>

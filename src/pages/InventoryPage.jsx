@@ -170,6 +170,7 @@ export default function InventoryPage() {
       size: item.size || "",
       score: item.score || "",
       ingredients: item.ingredients || "",
+      categoryTags: (item.categoryTags || []).join(", "),
       energy: item.energy ?? "",
       fat: item.fat ?? "",
       saturatedFat: item.saturatedFat ?? "",
@@ -522,6 +523,14 @@ export default function InventoryPage() {
                 <div className="input-box">
                   <textarea id="editProductIngredients" name="ingredients" rows={3} maxLength={1500} value={editing.ingredients} onChange={(e) => setEditing({ ...editing, ingredients: e.target.value })} />
                 </div>
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="editProductCategoryTags">Category tags</label>
+                <div className="input-box">
+                  <input id="editProductCategoryTags" name="categoryTags" maxLength={300} placeholder="e.g. dairy, milk, beverages" value={editing.categoryTags} onChange={(e) => setEditing({ ...editing, categoryTags: e.target.value })} />
+                </div>
+                <small>Comma-separated. These tags power same-category product suggestions.</small>
               </div>
 
               <div className="section-label">Nutrition per 100 g (optional)</div>

@@ -106,6 +106,8 @@ function toSummary(doc) {
         size: doc.quantity || "",
         score: cleanScore(doc.nutriscore_grade),
         image: safeImage(doc.image_small_url),
+        category: String(doc.categories_en || "").trim(),
+        categoryTags: stringList(doc.categories_tags),
         assessmentFacts: assessmentFacts(doc)
     };
 }
@@ -120,6 +122,8 @@ function toDetail(doc) {
         brand: firstBrand(doc.brands),
         size: doc.quantity || "",
         countries: doc.countries_en || "",
+        category: String(doc.categories_en || "").trim(),
+        categoryTags: stringList(doc.categories_tags),
         score: cleanScore(doc.nutriscore_grade),
         image: safeImage(doc.image_url || doc.image_small_url),
         ingredients: splitIngredients(doc.ingredients_text),
@@ -224,6 +228,13 @@ function validateNutritionFields(input, targetSet, targetUnset) {
     });
 }
 
+function normalizeCategoryTags(value) {
+    const tags = stringList(value).map(function (tag) {
+        return tag.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "").replace(/-+/g, "-").replace(/^-|-$/g, "");
+    }).filter(Boolean);
+    return Array.from(new Set(tags)).slice(0, 12);
+}
+
 function buildProductDoc(input) {
     const code = String(input.code || "").trim();
     if (!/^\d{8,14}$/.test(code)) throw badRequest("Barcode must be 8 to 14 digits.");
@@ -232,6 +243,8 @@ function buildProductDoc(input) {
     if (name.length < 2) throw badRequest("Please enter the product name.");
 
     const doc = { code: code, product_name: name, source: "user", addedAt: new Date() };
+    const tags = normalizeCategoryTags(input.categoryTags);
+    if (tags.length) doc.categories_tags = tags;
 
     const brand = cleanText(input.brand, 60, "Brand");
     const size = cleanText(input.size, 30, "Pack size");
@@ -254,6 +267,7 @@ function toAdminProduct(doc) {
         brand: doc.brands || "",
         size: doc.quantity || "",
         ingredients: doc.ingredients_text || "",
+        categoryTags: stringList(doc.categories_tags),
         score: cleanScore(doc.nutriscore_grade),
         image: safeImage(doc.image_small_url || doc.image_url),
         energy: doc["energy-kcal_100g"] ?? null,
@@ -291,6 +305,11 @@ function buildProductUpdate(input) {
     applyOptionalText($set, $unset, input.brand, 60, "Brand", "brands");
     applyOptionalText($set, $unset, input.size, 30, "Pack size", "quantity");
     applyOptionalText($set, $unset, input.ingredients, 1500, "Ingredients", "ingredients_text");
+    if (input.categoryTags !== undefined) {
+        const tags = normalizeCategoryTags(input.categoryTags);
+        if (tags.length) $set.categories_tags = tags;
+        else $unset.categories_tags = "";
+    }
 
     if (input.score !== undefined) {
         if (input.score === "" || input.score === null) {
@@ -371,5 +390,6 @@ module.exports = {
     getSuggestionsCollection,
     escapeRegex,
     toAdminProduct,
-    buildProductUpdate
+    buildProductUpdate,
+    normalizeCategoryTags
 };
