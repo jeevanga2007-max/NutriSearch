@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
+import BarcodeScannerModal from "@/components/BarcodeScannerModal";
 import { getFromServer, getNutritionLevel, isSafeImage, postToServer, preloadImage, toDetailImageCandidate } from "@/lib/api";
+import { isValidBarcode } from "@/lib/barcode";
 import { useAuth } from "@/context/AuthContext";
 import { AnimatedNumber, NutriBadge, useReducedMotionPref } from "@/components/MotionPrimitives";
 
@@ -63,6 +65,7 @@ function ProductImageBox({ fullUrl, previewUrl, alt }) {
 export default function ProductPage() {
   const [searchParams] = useSearchParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const code = searchParams.get("code") || "";
   const query = searchParams.get("q") || "";
   const preview = location.state?.previewProduct?.code === code ? location.state.previewProduct : null;
@@ -77,9 +80,55 @@ export default function ProductPage() {
   const [savingProduct, setSavingProduct] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [assessmentState, setAssessmentState] = useState({ status: "loading", data: null, error: null });
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [scanLookup, setScanLookup] = useState(null);
+  const scanRequestRef = useRef(0);
   const { user, savedProducts, saveProduct, removeSavedProduct } = useAuth();
   const reduced = useReducedMotionPref();
   const saved = Boolean(product && savedProducts.some((p) => p.code === product.code));
+
+  const handleCloseScanner = useCallback(() => {
+    scanRequestRef.current += 1;
+    setScannerOpen(false);
+    setScanLookup(null);
+  }, []);
+
+  const handleBarcodeDetected = useCallback(
+    async (scannedCode) => {
+      const requestId = scanRequestRef.current + 1;
+      scanRequestRef.current = requestId;
+
+      if (product && product.code === scannedCode) {
+        setScanLookup({ status: "found", code: scannedCode, product, error: "" });
+        return;
+      }
+
+      setScanLookup({ status: "loading", code: scannedCode, product: null, error: "" });
+      try {
+        const found = await getFromServer("/api/products/" + encodeURIComponent(scannedCode));
+        if (scanRequestRef.current !== requestId) return;
+        setScanLookup({ status: "found", code: scannedCode, product: found, error: "" });
+      } catch (err) {
+        if (scanRequestRef.current !== requestId) return;
+        if (err.status === 404 || err.status === 400) {
+          setScanLookup({
+            status: "not_found",
+            code: scannedCode,
+            product: null,
+            error: "No matching product was found in NutriSearch."
+          });
+        } else {
+          setScanLookup({
+            status: "error",
+            code: scannedCode,
+            product: null,
+            error: err.message || "Unable to look up that barcode. Please try again."
+          });
+        }
+      }
+    },
+    [product]
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -199,8 +248,16 @@ export default function ProductPage() {
                 {statusMsg}
               </p>
               <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap", marginTop: 12 }}>
+                {isValidBarcode(code) && (
+                  <Link
+                    to={`/add-product.html?code=${encodeURIComponent(code.trim())}`}
+                    className="btn-primary"
+                  >
+                    Add this product
+                  </Link>
+                )}
                 {code && (
-                  <button type="button" className="btn-primary" onClick={() => setRetryKey((k) => k + 1)}>
+                  <button type="button" className="btn-outline" onClick={() => setRetryKey((k) => k + 1)}>
                     Try again
                   </button>
                 )}
@@ -260,6 +317,31 @@ export default function ProductPage() {
                   >
                     {savingProduct ? "Saving..." : saved ? "Saved ✓" : "Save Product"}
                   </motion.button>
+
+                  <motion.button
+                    type="button"
+                    className="btn-scan-barcode full"
+                    id="scanBarcodeBtn"
+                    onClick={() => {
+                      setScanLookup(null);
+                      setScannerOpen(true);
+                    }}
+                    whileHover={reduced ? undefined : { y: -1 }}
+                    whileTap={reduced ? undefined : { scale: 0.97 }}
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+                      <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+                      <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+                      <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+                      <line x1="7" y1="8" x2="7" y2="16" />
+                      <line x1="11" y1="8" x2="11" y2="16" />
+                      <line x1="15" y1="8" x2="15" y2="16" />
+                      <line x1="18" y1="8" x2="18" y2="16" />
+                    </svg>
+                    <span>Scan Barcode</span>
+                  </motion.button>
+
                   {saveError && (
                     <p className="auth-message" role="alert" style={{ marginTop: 6 }}>
                       {saveError}{" "}
@@ -534,6 +616,121 @@ export default function ProductPage() {
           )}
         </div>
       </section>
+
+      <BarcodeScannerModal
+        open={scannerOpen}
+        onClose={handleCloseScanner}
+        onDetected={handleBarcodeDetected}
+        title="Scan Product Barcode"
+      >
+        {scanLookup && (
+          <div className="scanner-lookup-card">
+            {scanLookup.status === "loading" && (
+              <div className="scanner-lookup-loading" role="status" aria-live="polite">
+                <p className="scanner-status">
+                  Looking up barcode <strong>{scanLookup.code}</strong>...
+                </p>
+                <div className="scanner-lookup-actions">
+                  <button type="button" className="btn-outline" onClick={handleCloseScanner}>
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {scanLookup.status === "found" && scanLookup.product && (
+              <div className="scanner-match">
+                <div className="scanner-match-header">
+                  {isSafeImage(scanLookup.product.image) ? (
+                    <img
+                      src={scanLookup.product.image}
+                      alt={scanLookup.product.name}
+                      className="scanner-match-img"
+                    />
+                  ) : (
+                    <div className="scanner-match-img scanner-match-fallback" aria-hidden="true">
+                      📦
+                    </div>
+                  )}
+                  <div className="scanner-match-meta">
+                    <span className="product-brand">{scanLookup.product.brand || "Unknown brand"}</span>
+                    <h3>{scanLookup.product.name}</h3>
+                    <div className="scanner-match-badges">
+                      <NutriBadge score={scanLookup.product.score} estimated={Boolean(scanLookup.product.estimated)} />
+                      <span className="scanner-match-code">Barcode: {scanLookup.product.code}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {scanLookup.product.ingredients?.length > 0 && (
+                  <p className="scanner-match-summary">
+                    <strong>Ingredients:</strong> {scanLookup.product.ingredients.slice(0, 6).join(", ")}
+                    {scanLookup.product.ingredients.length > 6 ? "..." : ""}
+                  </p>
+                )}
+
+                <div className="scanner-lookup-actions">
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => {
+                      const targetCode = scanLookup.product.code;
+                      handleCloseScanner();
+                      navigate(`/product.html?code=${encodeURIComponent(targetCode)}`, {
+                        state: { previewProduct: scanLookup.product }
+                      });
+                    }}
+                  >
+                    Open Product Details
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    onClick={() => setScanLookup(null)}
+                  >
+                    Scan Again
+                  </button>
+                  <button type="button" className="btn-outline" onClick={handleCloseScanner}>
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {(scanLookup.status === "not_found" || scanLookup.status === "error") && (
+              <div className="scanner-lookup-empty" role="status" aria-live="polite">
+                <p className="status-message error">{scanLookup.error}</p>
+                <p className="scanner-status">
+                  Scanned barcode: <strong>{scanLookup.code}</strong>
+                </p>
+                <div className="scanner-lookup-actions">
+                  <Link
+                    to="/results.html"
+                    className="btn-primary"
+                    onClick={handleCloseScanner}
+                  >
+                    Search Manually
+                  </Link>
+                  <Link
+                    to={`/add-product.html?code=${encodeURIComponent(scanLookup.code)}`}
+                    className="btn-outline"
+                    onClick={handleCloseScanner}
+                  >
+                    Add Product
+                  </Link>
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    onClick={() => setScanLookup(null)}
+                  >
+                    Scan Again
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </BarcodeScannerModal>
     </main>
   );
 }

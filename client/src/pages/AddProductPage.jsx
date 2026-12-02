@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
+import BarcodeScannerModal from "@/components/BarcodeScannerModal";
 import { postToServer } from "@/lib/api";
 
 export default function AddProductPage() {
@@ -23,6 +24,16 @@ export default function AddProductPage() {
   });
   const [status, setStatus] = useState({ text: "", error: false, success: false });
   const [submitting, setSubmitting] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
+
+  const handleCloseScanner = useCallback(() => {
+    setScannerOpen(false);
+  }, []);
+
+  const handleBarcodeDetected = useCallback((scannedCode) => {
+    setScannerOpen(false);
+    setForm((prev) => ({ ...prev, code: scannedCode }));
+  }, []);
 
   useEffect(() => {
     document.title = "Add a product — NutriSearch";
@@ -74,6 +85,14 @@ export default function AddProductPage() {
                 <label htmlFor="code">Barcode (8–14 digits)</label>
                 <div className="input-box">
                   <input id="code" name="code" required inputMode="numeric" pattern="\d{8,14}" placeholder="e.g. 8901058000000" value={form.code} onChange={(e) => updateField("code", e.target.value)} />
+                  <button
+                    type="button"
+                    className="input-scan-btn"
+                    aria-label="Scan barcode with camera"
+                    onClick={() => setScannerOpen(true)}
+                  >
+                    Scan
+                  </button>
                 </div>
               </div>
               <div className="form-field">
@@ -166,6 +185,13 @@ export default function AddProductPage() {
           </form>
         </div>
       </section>
+
+      <BarcodeScannerModal
+        open={scannerOpen}
+        onClose={handleCloseScanner}
+        onDetected={handleBarcodeDetected}
+        title="Scan barcode to add product"
+      />
     </main>
   );
 }

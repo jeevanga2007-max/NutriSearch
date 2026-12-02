@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import SoftAurora from "@/components/SoftAurora";
+import BarcodeScannerModal from "@/components/BarcodeScannerModal";
 import { useTheme } from "@/context/ThemeContext";
 import { getFromServer } from "@/lib/api";
+import { extractBarcodeFromQuery } from "@/lib/barcode";
 import { AnimatedNumber, useReducedMotionPref } from "@/components/MotionPrimitives";
 
 const SUGGESTIONS = ["Maggi", "Amul", "Oats", "Parle-G", "Kellogg's"];
@@ -91,6 +93,7 @@ export default function HomePage() {
   const [searchFocused, setSearchFocused] = useState(false);
   const [hoveredChip, setHoveredChip] = useState(null);
   const [indexedCount, setIndexedCount] = useState(null);
+  const [scannerOpen, setScannerOpen] = useState(false);
   const heroRef = useRef(null);
   const navigate = useNavigate();
   const { theme } = useTheme();
@@ -130,6 +133,18 @@ export default function HomePage() {
     navigate("/results.html?q=" + encodeURIComponent(String(q || "").trim()));
   }
 
+  const handleCloseScanner = useCallback(() => {
+    setScannerOpen(false);
+  }, []);
+
+  const handleBarcodeDetected = useCallback(
+    (code) => {
+      setScannerOpen(false);
+      navigate("/product.html?code=" + encodeURIComponent(code));
+    },
+    [navigate]
+  );
+
   function handleSubmit(e) {
     e.preventDefault();
     if (!query.trim()) {
@@ -137,6 +152,11 @@ export default function HomePage() {
       return;
     }
     setSearchError("");
+    const barcode = extractBarcodeFromQuery(query);
+    if (barcode) {
+      navigate("/product.html?code=" + encodeURIComponent(barcode));
+      return;
+    }
     goToResults(query);
   }
 
@@ -286,10 +306,30 @@ export default function HomePage() {
             onChange={(e) => { setQuery(e.target.value); if (searchError) setSearchError(""); }}
             onFocus={() => setSearchFocused(true)}
             onBlur={() => setSearchFocused(false)}
-            placeholder="Search a product or brand, e.g. Maggi, Amul, oats..."
-            aria-label="Search for a food product"
+            placeholder="Search a product, brand, or barcode..."
+            aria-label="Search for a food product or barcode"
             autoComplete="off"
           />
+
+          <button
+            type="button"
+            className="scan-trigger-btn"
+            aria-label="Scan barcode with camera"
+            title="Scan barcode"
+            onClick={() => setScannerOpen(true)}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+              <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+              <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+              <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+              <line x1="7" y1="8" x2="7" y2="16" />
+              <line x1="11" y1="8" x2="11" y2="16" />
+              <line x1="15" y1="8" x2="15" y2="16" />
+              <line x1="18" y1="8" x2="18" y2="16" />
+            </svg>
+            <span>Scan</span>
+          </button>
 
           <motion.button
             type="submit"
@@ -299,6 +339,12 @@ export default function HomePage() {
             Search
           </motion.button>
         </motion.form>
+
+        <BarcodeScannerModal
+          open={scannerOpen}
+          onClose={handleCloseScanner}
+          onDetected={handleBarcodeDetected}
+        />
 
         {/* Empty search warning */}
         {searchError && (
