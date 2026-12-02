@@ -222,6 +222,44 @@ test("signup, login, me, update, and logout flow", async function () {
     assert.strictEqual(logoutRes.status, 200);
 });
 
+test("production auth uses secure cookies and never returns reset links", async function () {
+    const previousNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+        const signupRes = await fetch(base + "/api/auth/signup", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: "Secure Cookie", email: "secure-cookie@example.com", password: "strongpassword123" })
+        });
+        assert.strictEqual(signupRes.status, 201);
+        const cookie = signupRes.headers.get("set-cookie");
+        assert.match(cookie, /HttpOnly/i);
+        assert.match(cookie, /Secure/i);
+        assert.match(cookie, /SameSite=Lax/i);
+
+        const forgotRes = await fetch(base + "/api/auth/forgot-password", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: "secure-cookie@example.com" })
+        });
+        assert.strictEqual(forgotRes.status, 200);
+        const body = await forgotRes.json();
+        assert.match(body.message, /If an account exists/);
+        assert.strictEqual(Object.hasOwn(body, "resetUrl"), false);
+
+        const unknownRes = await fetch(base + "/api/auth/forgot-password", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: "nobody@example.com" })
+        });
+        assert.strictEqual(unknownRes.status, 200);
+        assert.strictEqual(Object.hasOwn(await unknownRes.json(), "resetUrl"), false);
+    } finally {
+        if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+        else process.env.NODE_ENV = previousNodeEnv;
+    }
+});
+
 test("Google signup creates new user and subsequent Google login reuses it", async function () {
     const credential = makeGoogleJwt({
         sub: "google-sub-123",

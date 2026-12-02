@@ -17,6 +17,7 @@ venv/
 
 # Product data is kept locally and must not be committed
 data/
-
-
-data/
+nutrisearch-import/
+*.csv
+*.gz
+*.log

@@ -158,16 +158,27 @@ router.get("/:code", async function (req, res, next) {
 const addAttempts = new Map();
 
 function tooManyAdds(ip) {
-    const now = Date.now();
-    const entry = addAttempts.get(ip);
+    try {
+        if (typeof ip !== "string" || !ip) return false;
+        const now = Date.now();
+        if (addAttempts.size > 5000) {
+            for (const [key, entry] of addAttempts) {
+                if (entry.resetAt <= now) addAttempts.delete(key);
+            }
+            if (addAttempts.size > 5000) return false;
+        }
 
-    if (!entry || entry.resetAt < now) {
-        addAttempts.set(ip, { count: 1, resetAt: now + 60 * 60 * 1000 });
+        const entry = addAttempts.get(ip);
+        if (!entry || entry.resetAt <= now) {
+            addAttempts.set(ip, { count: 1, resetAt: now + 60 * 60 * 1000 });
+            return false;
+        }
+
+        entry.count++;
+        return entry.count > 10;
+    } catch (_) {
         return false;
     }
-
-    entry.count++;
-    return entry.count > 10;
 }
 
 router.post("/", async function (req, res, next) {

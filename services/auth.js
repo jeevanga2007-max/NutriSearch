@@ -1,28 +1,17 @@
-const { MongoClient } = require("mongodb");
 const { promisify } = require("node:util");
 const crypto = require("node:crypto");
+const { getCollection } = require("./mongo");
 
 const scrypt = promisify(crypto.scrypt);
 const SESSION_COOKIE = "nutrisearch_session";
 const SESSION_AGE = 7 * 24 * 60 * 60 * 1000;
 const DEFAULT_ADMIN_EMAIL = "jeevanmr1542001@gmail.com";
-let clientPromise;
 let googleKeys;
 let googleKeysFetchedAt = 0;
 
 function getUsers() {
-    if (!process.env.MONGODB_URI) throw new Error("MONGODB_URI is not configured.");
     if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) throw new Error("SESSION_SECRET must contain at least 32 characters.");
-    if (!clientPromise) {
-        const client = new MongoClient(process.env.MONGODB_URI);
-        clientPromise = client.connect().then(async function () {
-            const users = client.db(process.env.MONGODB_DB || "nutriscan").collection("users");
-            await users.createIndex({ email: 1 }, { unique: true });
-            await users.createIndex({ googleId: 1 }, { unique: true, sparse: true });
-            return users;
-        }).catch(function (error) { clientPromise = null; throw error; });
-    }
-    return clientPromise;
+    return getCollection("users");
 }
 
 function normalizeEmail(email) { return String(email || "").trim().toLowerCase(); }
@@ -38,7 +27,9 @@ async function sendPasswordResetEmail(toEmail, userName, resetUrl) {
         : String(process.env.SMTP_PASS || "").replace(/\s+/g, "");
 
     if (!smtpUser || !smtpPass) {
-        console.log("Password reset link for " + toEmail + ": " + resetUrl);
+        if (process.env.NODE_ENV !== "production") {
+            console.log("Password reset link for " + toEmail + ": " + resetUrl);
+        }
         return { emailed: false };
     }
 

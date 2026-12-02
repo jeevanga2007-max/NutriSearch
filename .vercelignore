@@ -1,0 +1,12 @@
+.env*
+!.env.example
+node_modules/
+data/
+scripts/
+nutrisearch-import/
+nutrisearch/
+test/
+*.csv
+*.gz
+*.log
+.DS_Store

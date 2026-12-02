@@ -1,6 +1,6 @@
 // Reads and writes products in our own MongoDB database and returns them
 // in the shape the website expects.
-const { MongoClient } = require("mongodb");
+const { getCollection: getMongoCollection } = require("./mongo");
 const { splitIngredients, buildNutrition, cleanScore } = require("./helpers");
 const { analyse } = require("./rating");
 
@@ -16,29 +16,12 @@ const NUMBER_FIELDS = {
     salt:          { key: "salt_100g",          max: 100 }
 };
 
-let collectionPromise = null;
-let suggestionsPromise = null;
-
 function getCollection() {
-    if (!collectionPromise) {
-        const client = new MongoClient(process.env.MONGODB_URI);
-        collectionPromise = client.connect().then(function () {
-            return client.db("nutriscan").collection("products");
-        });
-        collectionPromise.catch(function () { collectionPromise = null; });
-    }
-    return collectionPromise;
+    return getMongoCollection("products");
 }
 
 function getSuggestionsCollection() {
-    if (!suggestionsPromise) {
-        const client = new MongoClient(process.env.MONGODB_URI);
-        suggestionsPromise = client.connect().then(function () {
-            return client.db("nutriscan").collection("product_suggestions");
-        });
-        suggestionsPromise.catch(function () { suggestionsPromise = null; });
-    }
-    return suggestionsPromise;
+    return getMongoCollection("product_suggestions");
 }
 
 function escapeRegex(text) {

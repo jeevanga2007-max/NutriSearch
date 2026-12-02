@@ -14,8 +14,9 @@ function authError(res, error) {
     if (error.code === 11000) return res.status(409).json({ error: "An account with that email already exists." });
     if (error.code === "EAUTH") return res.status(502).json({ error: "Email could not be sent: Gmail rejected SMTP_USER / SMTP_PASS. Use a 16-character Google App Password in .env." });
     if (error.message === "Google sign-in is not configured.") return res.status(503).json({ error: error.message });
-    if (error.message === "MONGODB_URI is not configured." || error.message === "SESSION_SECRET must contain at least 32 characters.") {
-        return res.status(503).json({ error: "Authentication is not configured. Set MONGODB_URI and a SESSION_SECRET of at least 32 characters." });
+    if (error.message === "Server is not configured." || error.message === "SESSION_SECRET must contain at least 32 characters.") {
+        console.error("Authentication configuration error:", error.message);
+        return res.status(500).json({ error: "Server is not configured." });
     }
     console.error("Authentication error:", error);
     res.status(500).json({ error: "Authentication is temporarily unavailable. Check the server configuration." });
@@ -263,6 +264,9 @@ router.post("/forgot-password", async function (req, res) {
         const users = await getUsers();
         const user = await users.findOne({ email: emailCheck.value });
         if (!user) {
+            if (process.env.NODE_ENV === "production") {
+                return res.json({ message: "If an account exists for that email, a reset link will be sent." });
+            }
             return res.status(404).json({ error: "User Doesn't Exist,Create account" });
         }
 
@@ -273,11 +277,19 @@ router.post("/forgot-password", async function (req, res) {
             { $set: { resetTokenHash: hashResetToken(token), resetTokenExpiresAt: expiresAt } }
         );
 
-        const resetUrl = req.protocol + "://" + req.get("host") + "/reset-password.html?token=" + token;
+        const baseUrl = String(process.env.BASE_URL || (req.protocol + "://" + req.get("host"))).replace(/\/+$/, "");
+        const resetUrl = baseUrl + "/reset-password.html?token=" + token;
         const delivery = await sendPasswordResetEmail(user.email, user.name, resetUrl);
 
         if (delivery.emailed) {
+            if (process.env.NODE_ENV === "production") {
+                return res.json({ message: "If an account exists for that email, a reset link will be sent." });
+            }
             return res.json({ message: "Password reset link sent to your email." });
+        }
+
+        if (process.env.NODE_ENV === "production") {
+            return res.json({ message: "If an account exists for that email, a reset link will be sent." });
         }
 
         const response = {

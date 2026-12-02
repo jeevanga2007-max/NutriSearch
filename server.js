@@ -9,6 +9,7 @@ const authRoutes = require("./routes/auth");
 const adminRoutes = require("./routes/admin");
 
 const app = express();
+app.set("trust proxy", 1);
 
 app.use(express.json({ limit: "16kb" }));
 app.use(function (req, res, next) {
@@ -39,7 +40,9 @@ app.use("/api", function (req, res) {
 // One place that turns any error into a clean JSON answer
 app.use(function (error, req, res, next) {
     const status = error.status || 500;
-    const message = status === 500 ? "Something went wrong on the server." : error.message;
+    const message = error.message === "Server is not configured."
+        ? error.message
+        : status === 500 ? "Something went wrong on the server." : error.message;
 
     if (status === 500) console.error(error);
 
@@ -51,7 +54,7 @@ const PORT = process.env.PORT || 3000;
 // Only start listening when run directly (so the tests can import "app")
 if (require.main === module) {
     app.listen(PORT, function () {
-        console.log("NutriSearch running at http://localhost:" + PORT);
+        console.log("NutriSearch listening on port " + PORT);
     });
 }
 
