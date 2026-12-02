@@ -3,8 +3,10 @@
 .env.*
 !.env.example
 
-# JavaScript dependencies
+# JavaScript dependencies and build output
 node_modules/
+client/dist/
+dist/
 
 # Python-generated files
 __pycache__/
@@ -15,8 +17,15 @@ venv/
 # Operating system files
 .DS_Store
 
-# Product data is kept locally and must not be committed
+# Product data and local importer remain local
 data/
+scripts/
+nutrisearch-import/
+*.csv
+*.gz
+*.log
 
-
-data/
+# Local recovery copies from approved cleanup
+_removed/
+test-results/
+playwright-report/
