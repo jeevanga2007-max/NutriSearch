@@ -7,7 +7,6 @@ const path = require("path");
 const productRoutes = require("./routes/products");
 const authRoutes = require("./routes/auth");
 const adminRoutes = require("./routes/admin");
-const { useNeonPostgres, pingNeon } = require("./services/neonDb");
 
 const app = express();
 
@@ -28,23 +27,6 @@ app.use(function (req, res, next) {
 app.use(express.static(path.join(__dirname, "public")));
 
 // API routes
-app.get("/api/health", async function (req, res, next) {
-    try {
-        if (useNeonPostgres()) {
-            const info = await pingNeon();
-            return res.json({
-                ok: true,
-                database: "neon-postgres",
-                branch: process.env.NEON_BRANCH || null,
-                postgres: info
-            });
-        }
-        return res.json({ ok: true, database: "mongodb" });
-    } catch (error) {
-        next(error);
-    }
-});
-
 app.use("/api/products", productRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
