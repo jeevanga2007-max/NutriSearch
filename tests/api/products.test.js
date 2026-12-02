@@ -3,7 +3,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { setCollectionProvider } = require("../../services/mongo");
+const { setCollectionProvider } = require("../../server/services/mongo");
 
 process.env.NODE_ENV = "test";
 process.env.DB_NAME = "nutrisearch_test";
@@ -117,7 +117,7 @@ setCollectionProvider(function (name) {
     throw new Error("Unexpected test collection: " + name);
 });
 
-const app = require("../../server");
+const app = require("../../server/server");
 let server;
 let base;
 
@@ -287,4 +287,24 @@ test("unknown API addresses give a JSON 404", async function () {
     const res = await fetch(base + "/api/nothing");
     assert.strictEqual(res.status, 404);
     assert.deepStrictEqual(await res.json(), { error: "Not found." });
+});
+
+test("API root returns JSON metadata and handles Vercel CORS preflight", async function () {
+    const res = await fetch(base + "/", {
+        headers: { Origin: "https://nutrisearch.vercel.app" }
+    });
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.headers.get("access-control-allow-origin"), "https://nutrisearch.vercel.app");
+    assert.strictEqual(res.headers.get("access-control-allow-credentials"), "true");
+    const body = await res.json();
+    assert.strictEqual(body.app, "NutriSearch API");
+    assert.strictEqual(body.status, "ok");
+    assert.ok(Array.isArray(body.endpoints));
+
+    const preflight = await fetch(base + "/api/products/stats", {
+        method: "OPTIONS",
+        headers: { Origin: "https://nutrisearch.vercel.app" }
+    });
+    assert.strictEqual(preflight.status, 204);
+    assert.strictEqual(preflight.headers.get("access-control-allow-origin"), "https://nutrisearch.vercel.app");
 });

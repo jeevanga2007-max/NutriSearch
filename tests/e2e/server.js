@@ -9,11 +9,16 @@ delete process.env.MONGODB_DB;
 delete process.env.DATABASE_URL;
 delete process.env.NEON_DATABASE_URL;
 
-const { setCollectionProvider } = require("../../services/mongo");
+const path = require("node:path");
+const express = require("express");
+const { setCollectionProvider } = require("../../server/services/mongo");
 const { makeTestDatabase } = require("../support/fakeDatabase");
 const database = makeTestDatabase();
 setCollectionProvider((name) => database.getCollection(name));
-const app = require("../../server");
+const apiApp = require("../../server/server");
+const app = express();
+app.use(express.static(path.resolve(__dirname, "../../client/dist")));
+app.use(apiApp);
 const port = Number(process.env.PORT || 4173);
 const server = app.listen(port, "127.0.0.1", () => {
     console.log("NutriSearch isolated test server listening on " + port);

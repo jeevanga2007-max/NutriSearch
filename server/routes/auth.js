@@ -277,7 +277,7 @@ router.post("/forgot-password", async function (req, res) {
             { $set: { resetTokenHash: hashResetToken(token), resetTokenExpiresAt: expiresAt } }
         );
 
-        const baseUrl = String(process.env.BASE_URL || (req.protocol + "://" + req.get("host"))).replace(/\/+$/, "");
+        const baseUrl = String(process.env.BASE_URL || process.env.CLIENT_URL || (req.protocol + "://" + req.get("host"))).replace(/\/+$/, "");
         const resetUrl = baseUrl + "/reset-password.html?token=" + token;
         const delivery = await sendPasswordResetEmail(user.email, user.name, resetUrl);
 

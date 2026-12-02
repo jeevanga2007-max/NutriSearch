@@ -3,8 +3,10 @@
 .env.*
 !.env.example
 
-# JavaScript dependencies
+# JavaScript dependencies and build output
 node_modules/
+client/dist/
+dist/
 
 # Python-generated files
 __pycache__/

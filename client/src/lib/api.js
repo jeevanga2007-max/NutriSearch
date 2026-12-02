@@ -1,6 +1,15 @@
-// Shared API & formatting helpers ported from public/script.js
+// Shared API & formatting helpers
 
 export const THEME_STORAGE_KEY = "nutrisearch_theme";
+export const API_BASE = String(import.meta.env.VITE_API_BASE || "").replace(/\/+$/, "");
+export const FETCH_CREDENTIALS = API_BASE ? "include" : "same-origin";
+
+export function apiUrl(path) {
+  if (typeof path === "string" && path.startsWith("/")) {
+    return API_BASE + path;
+  }
+  return path;
+}
 
 export function getPreferredTheme() {
   try {
@@ -17,9 +26,13 @@ export function getPreferredTheme() {
 export async function getFromServer(url) {
   let response;
   try {
-    response = await fetch(url, { credentials: "same-origin" });
+    response = await fetch(apiUrl(url), { credentials: FETCH_CREDENTIALS });
   } catch {
-    throw new Error("Could not reach the server. Start it with 'npm start' and open http://localhost:3000");
+    throw new Error(
+      API_BASE
+        ? "Could not reach the API server. Please try again."
+        : "Could not reach the server. Start it with 'npm start' and open http://localhost:3000"
+    );
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -34,10 +47,10 @@ export async function getFromServer(url) {
 export async function postToServer(url, body) {
   let response;
   try {
-    response = await fetch(url, {
+    response = await fetch(apiUrl(url), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      credentials: "same-origin",
+      credentials: FETCH_CREDENTIALS,
       body: JSON.stringify(body || {})
     });
   } catch {
@@ -54,10 +67,10 @@ export async function postToServer(url, body) {
 }
 
 export async function authRequest(url, body, method = "POST") {
-  const response = await fetch(url, {
+  const response = await fetch(apiUrl(url), {
     method,
     headers: { "Content-Type": "application/json" },
-    credentials: "same-origin",
+    credentials: FETCH_CREDENTIALS,
     body: JSON.stringify(body)
   });
   const data = await response.json().catch(() => ({}));

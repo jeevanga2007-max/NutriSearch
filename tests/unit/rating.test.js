@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { analyse } = require("../../services/rating");
+const { analyse } = require("../../server/services/rating");
 
 test("analyse includes allergen, watched-additive, and NOVA warnings", function () {
     const result = analyse({

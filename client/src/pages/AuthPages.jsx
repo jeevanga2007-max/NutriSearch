@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import SoftAurora from "@/components/SoftAurora";
 import FoodScanningIllustration from "@/components/FoodScanningIllustration";
 import LoginScanDashboardIllustration from "@/components/LoginScanDashboardIllustration";
-import { authRequest } from "@/lib/api";
+import { apiUrl, authRequest } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useReducedMotionPref } from "@/components/MotionPrimitives";
@@ -70,7 +70,7 @@ function GoogleSignInBlock({ mode, onSuccess, onError }) {
     let onLoadHandler = null;
     let onErrHandler = null;
 
-    fetch("/api/auth/config", { cache: "no-store" })
+    fetch(apiUrl("/api/auth/config"), { cache: "no-store" })
       .then((r) => r.json())
       .then((config) => {
         if (cancelled || !config.googleClientId || !containerRef.current) return;

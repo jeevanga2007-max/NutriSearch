@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { assessProduct, rankAlternatives } = require("../../services/personalization");
+const { assessProduct, rankAlternatives } = require("../../server/services/personalization");
 
 function product(code, overrides) {
     return {

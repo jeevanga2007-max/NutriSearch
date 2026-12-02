@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { cleanScore, splitIngredients, buildNutrition, buildHighlights } = require("../../services/helpers");
+const { cleanScore, splitIngredients, buildNutrition, buildHighlights } = require("../../server/services/helpers");
 
 test("cleanScore accepts only Nutri-Score A through E, case-insensitively", function () {
     for (const grade of ["A", "b", "C", "d", "E"]) {

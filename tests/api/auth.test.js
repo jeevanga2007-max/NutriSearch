@@ -2,8 +2,8 @@ const test = require("node:test");
 const assert = require("node:assert");
 const crypto = require("node:crypto");
 const { ObjectId } = require("mongodb");
-const { setCollectionProvider } = require("../../services/mongo");
-const { publicUser, hashResetToken } = require("../../services/auth");
+const { setCollectionProvider } = require("../../server/services/mongo");
+const { publicUser, hashResetToken } = require("../../server/services/auth");
 
 process.env.NODE_ENV = "test";
 process.env.DB_NAME = "nutrisearch_test";
@@ -151,7 +151,7 @@ function makeGoogleJwt(claims) {
     return header + "." + payload + "." + sig;
 }
 
-const app = require("../../server");
+const app = require("../../server/server");
 // Ensure tests use local dev resetUrl mode instead of external SMTP
 delete process.env.SMTP_USER;
 delete process.env.SMTP_PASS;
@@ -283,6 +283,30 @@ test("production auth uses secure cookies and never returns reset links", async 
     } finally {
         if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
         else process.env.NODE_ENV = previousNodeEnv;
+    }
+});
+
+test("Vercel cross-site production auth sets SameSite=None and Secure cookies", async function () {
+    const previousNodeEnv = process.env.NODE_ENV;
+    const previousVercel = process.env.VERCEL;
+    process.env.NODE_ENV = "production";
+    process.env.VERCEL = "1";
+    try {
+        const signupRes = await fetch(base + "/api/auth/signup", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: "Vercel Cookie", email: "vercel-cookie@example.com", password: "strongpassword123" })
+        });
+        assert.strictEqual(signupRes.status, 201);
+        const cookie = signupRes.headers.get("set-cookie");
+        assert.match(cookie, /HttpOnly/i);
+        assert.match(cookie, /Secure/i);
+        assert.match(cookie, /SameSite=None/i);
+    } finally {
+        if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+        else process.env.NODE_ENV = previousNodeEnv;
+        if (previousVercel === undefined) delete process.env.VERCEL;
+        else process.env.VERCEL = previousVercel;
     }
 });
 

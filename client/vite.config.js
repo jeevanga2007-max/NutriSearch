@@ -2,6 +2,9 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
 import fs from "fs";
+import { fileURLToPath } from "url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const HTML_ENTRY_ALIASES = [
   "results.html",
@@ -21,7 +24,7 @@ function spaHtmlAliasesPlugin() {
   return {
     name: "nutrisearch-spa-html-aliases",
     closeBundle() {
-      const outDir = path.resolve(__dirname, "public");
+      const outDir = path.resolve(__dirname, "dist");
       const indexFile = path.join(outDir, "index.html");
       if (!fs.existsSync(indexFile)) return;
       const html = fs.readFileSync(indexFile, "utf8");
@@ -49,7 +52,7 @@ export default defineConfig({
     }
   },
   build: {
-    outDir: "public",
+    outDir: "dist",
     emptyOutDir: true
   }
 });

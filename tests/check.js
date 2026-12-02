@@ -4,8 +4,9 @@ const { execFileSync } = require("node:child_process");
 const parse5 = require("parse5");
 
 const root = path.resolve(__dirname, "..");
-const publicDir = path.join(root, "public");
-const ignoredDirs = new Set([".git", "node_modules", "data", "_removed"]);
+const clientDir = path.join(root, "client");
+const distDir = path.join(clientDir, "dist");
+const ignoredDirs = new Set([".git", "node_modules", "data", "_removed", "test-results", "playwright-report"]);
 const errors = [];
 const warnings = [];
 const htmlDocs = new Map();
@@ -74,16 +75,16 @@ const routeAliases = new Map([
 function resolveLocalTarget(raw, sourceFile) {
     if (!raw || /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(raw)) return null;
     let url;
-    try { url = new URL(raw, "http://nutrisearch.test" + (sourceFile ? "/" + path.relative(publicDir, sourceFile).split(path.sep).join("/") : "/")); }
+    try { url = new URL(raw, "http://nutrisearch.test" + (sourceFile ? "/" + path.relative(distDir, sourceFile).split(path.sep).join("/") : "/")); }
     catch (_) { return null; }
     let pathname = decodeURIComponent(url.pathname || "/");
-    if (sourceFile === path.join(root, "index.html")) {
-        return { path: path.resolve(root, "." + pathname), fragment: url.hash.slice(1) };
+    if (sourceFile === path.join(clientDir, "index.html")) {
+        return { path: path.resolve(clientDir, "." + pathname), fragment: url.hash.slice(1) };
     }
     if (routeAliases.has(pathname)) pathname = routeAliases.get(pathname);
     if (!path.extname(pathname) && pathname !== "/") pathname += ".html";
-    const target = path.resolve(publicDir, "." + pathname);
-    if (!target.startsWith(publicDir + path.sep) && target !== publicDir) return { path: target, ids: new Set() };
+    const target = path.resolve(distDir, "." + pathname);
+    if (!target.startsWith(distDir + path.sep) && target !== distDir) return { path: target, ids: new Set() };
     return { path: target, fragment: url.hash.slice(1) };
 }
 

@@ -6,9 +6,9 @@ product ingredients, nutrition facts, and highlights.
 ## Run the app
 
 1. Install Node.js 24.x.
-2. Install dependencies with `npm ci`.
-3. Copy `.env.example` to `.env` and set `MONGODB_URI` and a private `SESSION_SECRET` (generate one with `openssl rand -hex 32`). Set `GOOGLE_CLIENT_ID` to enable Google sign-in. To enable AI-assisted assessment selection, set `GEMINI_API_KEY` and `GEMINI_MODEL` to an available model that supports Interactions structured output; both are server-only and optional.
-4. Start the server with `npm start` and open http://localhost:3000.
+2. Install dependencies with `npm install` at the repository root (or inside `server/` and `client/`).
+3. Copy `.env.example` to `server/.env` (or `.env`) and set `MONGODB_URI` and a private `SESSION_SECRET` (generate one with `openssl rand -hex 32`). Set `GOOGLE_CLIENT_ID` to enable Google sign-in. To enable AI-assisted assessment selection, set `GEMINI_API_KEY` and `GEMINI_MODEL` to an available model that supports Interactions structured output; both are server-only and optional.
+4. Start the API server with `npm start` (port 3000) and the Vite frontend with `npm run dev:client` (port 5173), then open http://localhost:5173.
 
 ## Accounts and Google sign-in
 
@@ -68,20 +68,17 @@ limited by the coverage of the loaded catalog.
 
 ## Project files
 
-- `server.js` starts Express and serves `public/`.
-- `routes/products.js` defines product search and detail API endpoints.
-- `services/productDb.js` queries MongoDB product records and creates normalized summaries.
-- `services/personalization.js` contains deterministic product checks and alternative screening.
-- `services/aiAssessment.js` calls the optional Google Gemini Interactions API and validates ID selections.
-- `public/` contains the website pages, styles, and browser script.
-- `scripts/import_products.py` imports products from the local dataset.
-- `test/products.test.js` contains the Node test suite.
+- `client/` contains the React + Vite frontend (`client/src/`, `client/index.html`, `client/vite.config.js`, `client/vercel.json`, `client/package.json`).
+- `server/` contains the Express REST API (`server/server.js`, `server/routes/`, `server/services/`, `server/vercel.json`, `server/package.json`).
+- `server/routes/products.js` defines product search and detail API endpoints.
+- `server/services/productDb.js` queries MongoDB product records and creates normalized summaries.
+- `server/services/personalization.js` contains deterministic product checks and alternative screening.
+- `server/services/aiAssessment.js` calls the optional Google Gemini Interactions API and validates ID selections.
+- `scripts/import_products.py` imports products from the local dataset in `data/`.
+- `tests/` contains the unit, API, static-check, and Playwright E2E test suites.
 
-Run the tests with `npm test`.
+Run the tests with `npm test` (and `npm run test:all` for static checks, unit/API tests, and E2E browser tests).
 
 ## Deploy on Vercel
 
-NutriSearch uses a root Express server and Vite-generated files in `public/`.
-Vercel serves those static files from its CDN and runs the Express app as a
-serverless function. Follow [DEPLOY.md](DEPLOY.md) to configure Atlas, Vercel,
-and optional Google sign-in, AI explanations, and reset email delivery.
+NutriSearch is organized into separate `server/` (Express API) and `client/` (React + Vite UI) directories so you can deploy two Vercel projects from the same GitHub repository (API first with Root Directory `server`, then UI with Root Directory `client` and `VITE_API_BASE` set to the API URL). Follow [DEPLOY.md](DEPLOY.md) to configure MongoDB Atlas, both Vercel projects, and optional Google sign-in, AI explanations, and reset email delivery.

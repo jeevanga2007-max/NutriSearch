@@ -99,7 +99,19 @@ function verifySession(token) {
 }
 
 function sessionCookieOptions() {
-    return { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: SESSION_AGE };
+    const isProd = process.env.NODE_ENV === "production";
+    const crossSite = isProd && (
+        process.env.COOKIE_SAMESITE === "none" ||
+        Boolean(process.env.CORS_ORIGIN || process.env.CLIENT_URL) ||
+        process.env.VERCEL === "1"
+    );
+    return {
+        httpOnly: true,
+        sameSite: crossSite ? "none" : "lax",
+        secure: isProd || crossSite,
+        path: "/",
+        maxAge: SESSION_AGE
+    };
 }
 
 function setSession(res, userId) { res.cookie(SESSION_COOKIE, signSession(userId), sessionCookieOptions()); }

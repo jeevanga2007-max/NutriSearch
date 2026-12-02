@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { authRequest, getFromServer } from "@/lib/api";
+import { apiUrl, authRequest, FETCH_CREDENTIALS, getFromServer } from "@/lib/api";
 
 const AuthContext = createContext({
   user: null,
@@ -45,7 +45,7 @@ export function AuthProvider({ children }) {
 
   const refreshUser = useCallback(async () => {
     try {
-      const response = await fetch("/api/auth/me", { credentials: "same-origin" });
+      const response = await fetch(apiUrl("/api/auth/me"), { credentials: FETCH_CREDENTIALS });
       if (!response.ok) {
         setUser(null);
         setSavedProducts([]);
@@ -74,7 +74,7 @@ export function AuthProvider({ children }) {
   }, [refreshUser]);
 
   const logout = useCallback(async () => {
-    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});
+    await fetch(apiUrl("/api/auth/logout"), { method: "POST", credentials: FETCH_CREDENTIALS }).catch(() => {});
     setUser(null);
     setSavedProducts([]);
     setSavedError("");
