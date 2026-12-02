@@ -4869,3 +4869,212 @@ a:focus-visible {
         display: none;
     }
 }
+
+/* =========================
+   Smart Product Scanner & Confidence UI
+   ========================= */
+
+.smart-scanner-modal {
+    max-width: 520px;
+}
+
+.smart-step-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.smart-step-tab {
+    flex: 1;
+    min-width: 110px;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-surface-secondary);
+    color: var(--text-secondary);
+    font-family: var(--font-body);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+}
+
+.smart-step-tab.active {
+    border-color: var(--primary);
+    color: var(--text-primary);
+    background-color: var(--sage-soft);
+}
+
+[data-theme="dark"] .smart-step-tab.active {
+    background-color: #193B29;
+}
+
+.smart-step-tab.done:not(.active) {
+    color: var(--primary);
+    border-color: var(--primary);
+}
+
+.smart-camera-select {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.smart-camera-select select {
+    flex: 1;
+    padding: 6px 8px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-surface-secondary);
+    color: var(--text-primary);
+    font-size: 12px;
+}
+
+.smart-progress-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 20px 10px;
+}
+
+.smart-spinner {
+    width: 34px;
+    height: 34px;
+    border: 3px solid var(--border-color);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: smartSpin 0.8s linear infinite;
+}
+
+@keyframes smartSpin {
+    to { transform: rotate(360deg); }
+}
+
+.smart-progress-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    width: 100%;
+    max-width: 280px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.smart-progress-list li.done {
+    color: var(--primary);
+    font-weight: 600;
+}
+
+.smart-progress-list li.active {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.smart-error-card {
+    padding: 16px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--status-unhealthy);
+    background-color: var(--status-unhealthy-bg);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.smart-error-card h3 {
+    margin: 0;
+    font-size: 16px;
+    color: var(--status-unhealthy);
+}
+
+.smart-error-card p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.45;
+}
+
+.smart-extraction-summary {
+    padding: 14px 16px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--primary);
+    background-color: var(--status-healthy-bg);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+[data-theme="dark"] .smart-extraction-summary {
+    background-color: #102418;
+}
+
+.smart-extraction-title {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--primary);
+}
+
+.smart-extraction-checklist,
+.smart-extraction-warnings {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+
+.smart-extraction-meta {
+    margin: 0;
+    font-size: 12.5px;
+}
+
+.input-box.needs-review {
+    border-color: var(--amber);
+    box-shadow: 0 0 0 2px rgba(232, 160, 32, 0.16);
+}
+
+.field-conf-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+}
+
+.field-conf-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+}
+
+.field-conf-badge.conf-high {
+    background-color: var(--status-healthy-bg);
+    color: var(--status-healthy);
+}
+
+.field-conf-badge.conf-medium,
+.field-conf-badge.conf-low {
+    background-color: var(--status-moderate-bg);
+    color: var(--amber);
+}
+
+.field-conf-badge.conf-missing {
+    background-color: var(--status-unknown-bg);
+    color: var(--status-unknown);
+}
+
+.field-conf-apply {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--amber);
+    background: transparent;
+    color: var(--text-primary);
+    cursor: pointer;
+}

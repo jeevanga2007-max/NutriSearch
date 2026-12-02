@@ -5,8 +5,46 @@ const { searchProducts, getProduct, getSimilarProducts, suggestProduct, getColle
 const { currentUser } = require("../services/auth");
 const { assessProduct, rankAlternatives, hasProductPreferences, buildPersonalizedView } = require("../services/personalization");
 const { getAiSelection } = require("../services/aiAssessment");
+const { extractProductLabels } = require("../services/labelExtractor");
 
 const router = express.Router();
+
+const extractAttempts = new Map();
+function tooManyExtractions(ip) {
+    try {
+        if (typeof ip !== "string" || !ip) return false;
+        const now = Date.now();
+        const entry = extractAttempts.get(ip);
+        if (!entry || entry.resetAt <= now) {
+            extractAttempts.set(ip, { count: 1, resetAt: now + 15 * 60 * 1000 });
+            return false;
+        }
+        entry.count++;
+        return entry.count > 30;
+    } catch (_) {
+        return false;
+    }
+}
+
+router.post("/extract-label", express.json({ limit: "12mb" }), async function (req, res, next) {
+    if (tooManyExtractions(req.ip)) {
+        return res.status(429).json({ error: "Too many scan requests. Please wait a few minutes and try again." });
+    }
+    try {
+        const body = req.body || {};
+        const result = await extractProductLabels({
+            frontImage: body.frontImage,
+            ingredientsImage: body.ingredientsImage,
+            nutritionImage: body.nutritionImage
+        });
+        if (!result.ok) {
+            return res.status(422).json(result);
+        }
+        res.json(result);
+    } catch (error) {
+        next(error);
+    }
+});
 
 
 // GET /api/products/stats

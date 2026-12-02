@@ -3,17 +3,21 @@
 const { getCollection: getMongoCollection } = require("./mongo");
 const { splitIngredients, buildNutrition, cleanScore } = require("./helpers");
 const { analyse } = require("./rating");
+const { computeNutriScore } = require("./nutriscore");
 
 // Form field name -> database key, with the largest value we accept (per 100 g)
 const NUMBER_FIELDS = {
     energy:        { key: "energy-kcal_100g",   max: 900 },
     fat:           { key: "fat_100g",           max: 100 },
     saturatedFat:  { key: "saturated-fat_100g", max: 100 },
+    transFat:      { key: "trans-fat_100g",     max: 100 },
     carbohydrates: { key: "carbohydrates_100g", max: 100 },
     sugars:        { key: "sugars_100g",        max: 100 },
+    addedSugars:   { key: "added-sugars_100g",  max: 100 },
     fiber:         { key: "fiber_100g",         max: 100 },
     proteins:      { key: "proteins_100g",      max: 100 },
-    salt:          { key: "salt_100g",          max: 100 }
+    salt:          { key: "salt_100g",          max: 100 },
+    sodium:        { key: "sodium_100g",        max: 100 }
 };
 
 function getCollection() {
@@ -233,13 +237,26 @@ function buildProductDoc(input) {
 
     const brand = cleanText(input.brand, 60, "Brand");
     const size = cleanText(input.size, 30, "Pack size");
+    const servingSize = cleanText(input.servingSize, 40, "Serving size");
+    const nutritionBasis = cleanText(input.nutritionBasis, 20, "Nutrition basis");
     const ingredients = cleanText(input.ingredients, 1500, "Ingredients");
+    const allergens = cleanText(input.allergens, 300, "Allergens");
 
     if (brand) doc.brands = brand;
     if (size) doc.quantity = size;
+    if (servingSize) doc.serving_size = servingSize;
+    if (nutritionBasis) doc.nutrition_basis = nutritionBasis;
     if (ingredients) doc.ingredients_text = ingredients;
+    if (allergens) doc.allergens = allergens;
 
     validateNutritionFields(input, doc, null);
+
+    const computed = computeNutriScore(doc);
+    if (computed && !doc.nutriscore_grade) {
+        doc.nutriscore_grade = computed.grade;
+        doc.nutriscore_score = computed.score;
+        doc.nutriscore_methodology = computed.methodology;
+    }
 
     return doc;
 }
