@@ -138,11 +138,22 @@ export default function BarcodeScannerModal({
       return true;
     }
 
+    async function getCameraStream() {
+      try {
+        return await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false
+        });
+      } catch (err) {
+        if (err && (err.name === "OverconstrainedError" || err.name === "ConstraintNotSatisfiedError")) {
+          return navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        }
+        throw err;
+      }
+    }
+
     async function startNativeDetector() {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "environment" } },
-        audio: false
-      });
+      const stream = await getCameraStream();
       if (cancelled) {
         stopStream(stream);
         return;
@@ -184,15 +195,32 @@ export default function BarcodeScannerModal({
       const reader = new BrowserMultiFormatReader();
       const video = videoRef.current;
       if (!video) return;
-      const controls = await reader.decodeFromConstraints(
-        { video: { facingMode: { ideal: "environment" } }, audio: false },
-        video,
-        (result) => {
-          if (result) {
-            handleMatch(result.getText());
+      let controls;
+      try {
+        controls = await reader.decodeFromConstraints(
+          { video: { facingMode: { ideal: "environment" } }, audio: false },
+          video,
+          (result) => {
+            if (result) {
+              handleMatch(result.getText());
+            }
           }
+        );
+      } catch (err) {
+        if (err && (err.name === "OverconstrainedError" || err.name === "ConstraintNotSatisfiedError")) {
+          controls = await reader.decodeFromConstraints(
+            { video: true, audio: false },
+            video,
+            (result) => {
+              if (result) {
+                handleMatch(result.getText());
+              }
+            }
+          );
+        } else {
+          throw err;
         }
-      );
+      }
       if (cancelled) {
         try {
           controls.stop();
@@ -210,6 +238,13 @@ export default function BarcodeScannerModal({
     }
 
     async function start() {
+      if (typeof window !== "undefined" && window.isSecureContext === false) {
+        setCameraState("unavailable");
+        setCameraMessage(
+          "Camera access requires HTTPS or localhost. Upload a barcode image or enter the code manually."
+        );
+        return;
+      }
       if (!navigator?.mediaDevices?.getUserMedia) {
         setCameraState("unavailable");
         setCameraMessage(

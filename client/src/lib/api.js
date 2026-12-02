@@ -23,16 +23,26 @@ export function getPreferredTheme() {
   }
 }
 
-export async function getFromServer(url) {
+export async function getFromServer(url, { timeoutMs = 12000 } = {}) {
   let response;
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timerId = controller && timeoutMs > 0 ? setTimeout(() => controller.abort(), timeoutMs) : null;
   try {
-    response = await fetch(apiUrl(url), { credentials: FETCH_CREDENTIALS });
-  } catch {
+    response = await fetch(apiUrl(url), {
+      credentials: FETCH_CREDENTIALS,
+      signal: controller ? controller.signal : undefined
+    });
+  } catch (err) {
+    if (err && err.name === "AbortError") {
+      throw new Error("The request timed out. Please check your connection and try again.");
+    }
     throw new Error(
       API_BASE
         ? "Could not reach the API server. Please try again."
         : "Could not reach the server. Start it with 'npm start' and open http://localhost:3000"
     );
+  } finally {
+    if (timerId) clearTimeout(timerId);
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {

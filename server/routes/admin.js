@@ -224,6 +224,49 @@ router.delete("/products/:code", async function (req, res, next) {
     }
 });
 
+// Database cleanup & automatic grading report (for all admins)
+router.get("/database-report", async function (req, res, next) {
+    try {
+        const products = await getCollection();
+        const db = products.db || (await getUsers()).db;
+        const reportsCol = db.collection("database_reports");
+        const latestReport = await reportsCol.findOne({}, { sort: { generatedAt: -1 }, projection: { _id: 0 } });
+
+        const liveTotal = await products.countDocuments({});
+        const liveGradesAgg = await products.aggregate([
+            {
+                $group: {
+                    _id: {
+                        $cond: [
+                            { $in: [{ $toLower: { $ifNull: ["$nutriscore_grade", ""] } }, ["a", "b", "c", "d", "e"]] },
+                            { $toLower: "$nutriscore_grade" },
+                            "ungraded"
+                        ]
+                    },
+                    count: { $sum: 1 }
+                }
+            }
+        ]).toArray();
+        const liveGrades = { a: 0, b: 0, c: 0, d: 0, e: 0, ungraded: 0 };
+        for (const row of liveGradesAgg) {
+            if (Object.prototype.hasOwnProperty.call(liveGrades, row._id)) {
+                liveGrades[row._id] = row.count;
+            }
+        }
+
+        res.set("Cache-Control", "no-store");
+        res.json({
+            report: latestReport || null,
+            live: {
+                totalProducts: liveTotal,
+                grades: liveGrades
+            }
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
 // List users for admin access management (default admin only)
 router.get("/users", requireOwnerAdmin, async function (req, res, next) {
     try {

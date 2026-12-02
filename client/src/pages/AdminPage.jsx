@@ -10,10 +10,17 @@ export default function AdminPage() {
   const [suggestionMsg, setSuggestionMsg] = useState({ text: "", ok: false });
   const [users, setUsers] = useState([]);
   const [usersMsg, setUsersMsg] = useState({ text: "", ok: false });
+  const [dbReport, setDbReport] = useState(null);
+  const [dbReportMsg, setDbReportMsg] = useState("");
 
   const loadSuggestions = useCallback(async () => {
     const data = await getFromServer("/api/admin/suggestions");
     setSuggestions(data.suggestions || []);
+  }, []);
+
+  const loadDbReport = useCallback(async () => {
+    const data = await getFromServer("/api/admin/database-report");
+    setDbReport(data);
   }, []);
 
   const loadUsers = useCallback(async () => {
@@ -38,6 +45,11 @@ export default function AdminPage() {
         } catch (err) {
           if (!cancelled) setSuggestionMsg({ text: err.message || "Failed to load suggestions.", ok: false });
         }
+        try {
+          await loadDbReport();
+        } catch (err) {
+          if (!cancelled) setDbReportMsg(err.message || "Failed to load database report.");
+        }
         if (data.user.isOwnerAdmin) {
           try {
             await loadUsers();
@@ -58,7 +70,7 @@ export default function AdminPage() {
     return () => {
       cancelled = true;
     };
-  }, [navigate, loadSuggestions, loadUsers]);
+  }, [navigate, loadSuggestions, loadDbReport, loadUsers]);
 
   if (!adminUser) return null;
 
@@ -329,6 +341,106 @@ export default function AdminPage() {
               </svg>
             </div>
           </section>
+
+          {/* Database Cleanup & Automatic Grading Report */}
+          <div className="personalise-card" id="dbReportCard" style={{ marginBottom: 20 }}>
+            <div className="personalise-head">
+              <div>
+                <h2>Database Quality &amp; Grading Report</h2>
+                <p>
+                  Summary of database cleanup, Nutri-Score automatic grading (<code>nutriscore-fsa-v1</code>), and live catalog distribution.
+                </p>
+              </div>
+              {dbReport?.live && (
+                <span className="role-badge">
+                  Live Catalog: {dbReport.live.totalProducts.toLocaleString()}
+                </span>
+              )}
+            </div>
+
+            {dbReportMsg && <p className="status-message error">{dbReportMsg}</p>}
+
+            {dbReport?.report ? (
+              <>
+                <div className="grade-stats-row" style={{ marginBottom: 14 }}>
+                  <div className="grade-stat-card">
+                    <span className="grade-stat-letter">Before</span>
+                    <strong className="grade-stat-count">{dbReport.report.totalBefore.toLocaleString()}</strong>
+                  </div>
+                  <div className="grade-stat-card">
+                    <span className="grade-stat-letter">After</span>
+                    <strong className="grade-stat-count">{dbReport.report.totalAfter.toLocaleString()}</strong>
+                  </div>
+                  <div className="grade-stat-card">
+                    <span className="grade-stat-letter">Deleted</span>
+                    <strong className="grade-stat-count">{dbReport.report.deletedCount.toLocaleString()}</strong>
+                  </div>
+                  <div className="grade-stat-card">
+                    <span className="grade-stat-letter">No Image Kept</span>
+                    <strong className="grade-stat-count">{dbReport.report.retainedWithoutImage.toLocaleString()}</strong>
+                  </div>
+                  <div className="grade-stat-card">
+                    <span className="grade-stat-letter">Preserved A–E</span>
+                    <strong className="grade-stat-count">{dbReport.report.existingGradedPreserved.toLocaleString()}</strong>
+                  </div>
+                  <div className="grade-stat-card">
+                    <span className="grade-stat-letter">Newly Graded</span>
+                    <strong className="grade-stat-count">{dbReport.report.newlyGradedCount.toLocaleString()}</strong>
+                  </div>
+                  <div className="grade-stat-card">
+                    <span className="grade-stat-letter">Ungraded</span>
+                    <strong className="grade-stat-count">{dbReport.report.remainingUngradedCount.toLocaleString()}</strong>
+                  </div>
+                  <div className="grade-stat-card">
+                    <span className="grade-stat-letter">Invalid Nutr.</span>
+                    <strong className="grade-stat-count">{dbReport.report.rejectedInvalidNutrition.toLocaleString()}</strong>
+                  </div>
+                  <div className="grade-stat-card">
+                    <span className="grade-stat-letter">Ingred. Only</span>
+                    <strong className="grade-stat-count">{dbReport.report.retainedIngredientsOnly.toLocaleString()}</strong>
+                  </div>
+                </div>
+
+                {dbReport.live?.grades && (
+                  <p className="status-message" style={{ textAlign: "left", marginBottom: 10 }}>
+                    <strong>Live Grades:</strong> A: {dbReport.live.grades.a} · B: {dbReport.live.grades.b} · C: {dbReport.live.grades.c} · D: {dbReport.live.grades.d} · E: {dbReport.live.grades.e} · Ungraded: {dbReport.live.grades.ungraded}
+                    {" · "}
+                    <strong>Audit File:</strong> <code>{dbReport.report.auditFile}</code>
+                  </p>
+                )}
+
+                <details style={{ marginTop: 8 }}>
+                  <summary style={{ cursor: "pointer", fontWeight: 600, fontSize: 13 }}>
+                    Audit Sample: Newly Graded ({dbReport.report.gradedSample?.length || 0} shown) &amp; Deleted ({dbReport.report.deletedSample?.length || 0} shown)
+                  </summary>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12, marginTop: 10, maxHeight: 240, overflowY: "auto" }}>
+                    <div>
+                      <strong style={{ fontSize: 12 }}>Newly Graded Sample</strong>
+                      <ul style={{ fontSize: 12, paddingLeft: 18, marginTop: 4 }}>
+                        {(dbReport.report.gradedSample || []).slice(0, 25).map((item) => (
+                          <li key={item.code}>
+                            <code>{item.code}</code> — {item.name} (Grade {String(item.grade).toUpperCase()}, score {item.score})
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div>
+                      <strong style={{ fontSize: 12 }}>Deleted Sample</strong>
+                      <ul style={{ fontSize: 12, paddingLeft: 18, marginTop: 4 }}>
+                        {(dbReport.report.deletedSample || []).slice(0, 25).map((item) => (
+                          <li key={item.code}>
+                            <code>{item.code}</code> — {item.name} ({item.reason})
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </details>
+              </>
+            ) : (
+              !dbReportMsg && <p className="status-message">No database cleanup report recorded yet.</p>
+            )}
+          </div>
 
           {/* Suggested Products */}
           <div className="personalise-card">
