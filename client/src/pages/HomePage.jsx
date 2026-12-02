@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import SoftAurora from "@/components/SoftAurora";
 import BarcodeScannerModal from "@/components/BarcodeScannerModal";
+import RecommendedForYou from "@/components/RecommendedForYou";
 import { useTheme } from "@/context/ThemeContext";
 import { getFromServer } from "@/lib/api";
 import { extractBarcodeFromQuery } from "@/lib/barcode";
@@ -573,6 +574,8 @@ export default function HomePage() {
           </article>
         </div>
       </section>
+
+      <RecommendedForYou />
     </main>
   );
 }

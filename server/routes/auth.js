@@ -45,9 +45,13 @@ const PROFILE_ENUMS = {
     activityLevel: ["Sedentary", "Lightly active", "Moderately active", "Very active"],
     goal: ["Lose weight", "Maintain", "Build muscle", "Eat healthier"],
     diet: ["Vegetarian", "Eggetarian", "Vegan", "Non-veg"],
-    focusOn: ["Low sugar", "Low sodium", "High protein", "Low fat"]
+    focusOn: ["Low sugar", "Low sodium", "High protein", "Low fat", "High fibre"]
 };
-const PROFILE_FIELDS = new Set(["age", "sex", "height", "weight", "activityLevel", "goal", "diet", "focusOn", "allergies"]);
+const PROFILE_FIELDS = new Set([
+    "age", "sex", "height", "weight", "activityLevel",
+    "goal", "diet", "focusOn", "allergies",
+    "restrictions", "foodPreferences"
+]);
 
 function optionalNumber(rawValue, label, min, max, integer) {
     if (rawValue === undefined || rawValue === null || rawValue === "" ||
@@ -110,26 +114,34 @@ function sanitizeProfile(raw) {
     const activityLevel = optionalEnum(raw.activityLevel, "activityLevel");
     const goal = optionalEnum(raw.goal, "goal");
     const diet = optionalEnum(raw.diet, "diet");
-    const focusOn = cleanProfileList(raw.focusOn, "focus areas", PROFILE_ENUMS.focusOn, 4, 30);
+    const focusOn = cleanProfileList(raw.focusOn, "focus areas", PROFILE_ENUMS.focusOn, 5, 30);
     const allergies = cleanProfileList(raw.allergies, "allergies", null, 20, 80);
+    const restrictions = cleanProfileList(raw.restrictions, "dietary restrictions", null, 12, 50);
+    const foodPreferences = cleanProfileList(raw.foodPreferences, "food preferences", null, 12, 50);
 
-    for (const checked of [age, height, weight, sex, activityLevel, goal, diet, focusOn, allergies]) {
+    for (const checked of [age, height, weight, sex, activityLevel, goal, diet, focusOn, allergies, restrictions, foodPreferences]) {
         if (checked.error) return checked;
     }
 
-    return {
-        value: {
-            age: age.value,
-            sex: sex.value,
-            height: height.value === null ? null : Math.round(height.value),
-            weight: weight.value === null ? null : Math.round(weight.value * 10) / 10,
-            activityLevel: activityLevel.value,
-            goal: goal.value,
-            diet: diet.value,
-            focusOn: focusOn.value,
-            allergies: allergies.value
-        }
+    const resultProfile = {
+        age: age.value,
+        sex: sex.value,
+        height: height.value === null ? null : Math.round(height.value),
+        weight: weight.value === null ? null : Math.round(weight.value * 10) / 10,
+        activityLevel: activityLevel.value,
+        goal: goal.value,
+        diet: diet.value,
+        focusOn: focusOn.value,
+        allergies: allergies.value
     };
+    if (restrictions.value.length > 0 || raw.restrictions !== undefined) {
+        resultProfile.restrictions = restrictions.value;
+    }
+    if (foodPreferences.value.length > 0 || raw.foodPreferences !== undefined) {
+        resultProfile.foodPreferences = foodPreferences.value;
+    }
+
+    return { value: resultProfile };
 }
 
 router.post("/signup", async function (req, res) {

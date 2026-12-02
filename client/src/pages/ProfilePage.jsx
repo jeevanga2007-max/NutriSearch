@@ -29,7 +29,8 @@ const DIET_OPTIONS = [
   { label: "Non-veg", value: "Non-veg" }
 ];
 
-const FOCUS_OPTIONS = ["Low sugar", "Low sodium", "High protein", "Low fat"];
+const FOCUS_OPTIONS = ["Low sugar", "Low sodium", "High protein", "Low fat", "High fibre"];
+const RESTRICTION_OPTIONS = ["Gluten-free", "Dairy-free"];
 const DEFAULT_ALLERGIES = ["Peanuts", "Gluten", "Dairy", "Soy", "Tree nuts", "Eggs"];
 
 function computeTargets(p) {
@@ -108,9 +109,12 @@ export default function ProfilePage() {
     goal: "",
     diet: "",
     focusOn: [],
-    allergies: []
+    allergies: [],
+    restrictions: [],
+    foodPreferences: []
   });
   const [customAvoid, setCustomAvoid] = useState("");
+  const [customPref, setCustomPref] = useState("");
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileSavedTick, setProfileSavedTick] = useState(false);
   const [profileMsg, setProfileMsg] = useState({ text: "", ok: false });
@@ -146,7 +150,9 @@ export default function ProfilePage() {
           goal: p.goal ?? "",
           diet: p.diet ?? "",
           focusOn: Array.isArray(p.focusOn) ? p.focusOn : [],
-          allergies: Array.isArray(p.allergies) ? p.allergies : []
+          allergies: Array.isArray(p.allergies) ? p.allergies : [],
+          restrictions: Array.isArray(p.restrictions) ? p.restrictions : [],
+          foodPreferences: Array.isArray(p.foodPreferences) ? p.foodPreferences : []
         });
         setLoadError(false);
         setLoadingAccount(false);
@@ -196,6 +202,16 @@ export default function ProfilePage() {
       return { ...prev, allergies: [...prev.allergies, val] };
     });
     setCustomAvoid("");
+  }
+
+  function addCustomPref() {
+    const val = customPref.trim();
+    if (!val) return;
+    setForm((prev) => {
+      if (prev.foodPreferences.some((p) => p.toLowerCase() === val.toLowerCase())) return prev;
+      return { ...prev, foodPreferences: [...prev.foodPreferences, val] };
+    });
+    setCustomPref("");
   }
 
   async function handleSaveProfile(e) {
@@ -445,6 +461,64 @@ export default function ProfilePage() {
                     }}
                   />
                   <button type="button" className="btn-outline" id="addAvoidBtn" onClick={addCustomAvoid}>Add</button>
+                </div>
+              </div>
+
+              <div className="option-row" style={{ marginTop: 14 }}>
+                <div className="option-group" role="group" aria-labelledby="restrictionsLabel">
+                  <span className="group-label" id="restrictionsLabel">Dietary restrictions</span>
+                  <div className="option-list">
+                    {RESTRICTION_OPTIONS.map((opt) => {
+                      const active = form.restrictions.some((r) => r.toLowerCase() === opt.toLowerCase());
+                      return (
+                        <motion.button
+                          key={opt}
+                          type="button"
+                          className={`option-chip${active ? " active" : ""}`}
+                          aria-pressed={active}
+                          whileTap={reduced ? undefined : { scale: 0.94 }}
+                          onClick={() => toggleMulti("restrictions", opt)}
+                        >
+                          {opt}
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="option-group" role="group" aria-labelledby="foodPrefsLabel">
+                  <span className="group-label" id="foodPrefsLabel">Food preferences (e.g. oats, milk, snacks)</span>
+                  <div className="option-list">
+                    {form.foodPreferences.map((pref) => (
+                      <button
+                        key={pref}
+                        type="button"
+                        className="option-chip active"
+                        onClick={() => toggleMulti("foodPreferences", pref)}
+                        title="Click to remove"
+                      >
+                        {pref} ✕
+                      </button>
+                    ))}
+                  </div>
+                  <div className="add-avoid-row">
+                    <label className="sr-only" htmlFor="customPrefInput">Add a food preference</label>
+                    <input
+                      type="text"
+                      id="customPrefInput"
+                      maxLength={50}
+                      placeholder="Add a food preference (e.g. Oats)"
+                      value={customPref}
+                      onChange={(e) => setCustomPref(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          addCustomPref();
+                        }
+                      }}
+                    />
+                    <button type="button" className="btn-outline" onClick={addCustomPref}>Add</button>
+                  </div>
                 </div>
               </div>
             </fieldset>

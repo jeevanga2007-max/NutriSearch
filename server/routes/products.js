@@ -6,6 +6,7 @@ const { currentUser } = require("../services/auth");
 const { assessProduct, rankAlternatives, hasProductPreferences, buildPersonalizedView } = require("../services/personalization");
 const { getAiSelection } = require("../services/aiAssessment");
 const { extractProductLabels } = require("../services/labelExtractor");
+const { buildRecommendations, hasRecommendationProfile } = require("../services/recommendations");
 
 const router = express.Router();
 
@@ -46,6 +47,56 @@ router.post("/extract-label", express.json({ limit: "12mb" }), async function (r
     }
 });
 
+
+// GET /api/products/recommendations
+router.get("/recommendations", async function (req, res, next) {
+    try {
+        const user = await currentUser(req);
+        res.set("Cache-Control", "no-store");
+
+        if (!user) {
+            return res.json({
+                authenticated: false,
+                profileComplete: false,
+                topMatches: [],
+                goalMatches: [],
+                ingredientFriendly: [],
+                betterAlternatives: []
+            });
+        }
+
+        const profile = user.profile || {};
+        if (!hasRecommendationProfile(profile)) {
+            return res.json({
+                authenticated: true,
+                profileComplete: false,
+                topMatches: [],
+                goalMatches: [],
+                ingredientFriendly: [],
+                betterAlternatives: []
+            });
+        }
+
+        const q = String(req.query.q || "").trim();
+        const products = await getCollection();
+        const queryFilter = q.length >= 2
+            ? { $or: [{ product_name: new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i") }, { categories_en: new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i") }] }
+            : { ingredients_text: { $exists: true, $ne: "" } };
+
+        const docs = await products
+            .find(queryFilter, { projection: { _id: 0 } })
+            .sort({ nutriscore_grade: 1 })
+            .limit(250)
+            .toArray();
+        const result = await buildRecommendations(docs, profile, { limit: 6 });
+        res.json({
+            authenticated: true,
+            ...result
+        });
+    } catch (error) {
+        next(error);
+    }
+});
 
 // GET /api/products/stats
 router.get("/stats", async function (req, res, next) {
