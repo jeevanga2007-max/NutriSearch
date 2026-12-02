@@ -1,6 +1,7 @@
 const { MongoClient } = require("mongodb");
 
 let clientPromise = null;
+let collectionProvider = null;
 
 function getDb() {
     const uri = process.env.MONGODB_URI;
@@ -18,7 +19,7 @@ function getDb() {
         });
         clientPromise = client.connect()
             .then(function () {
-                return client.db(process.env.MONGODB_DB || "nutriscan");
+                return client.db(process.env.DB_NAME || process.env.MONGODB_DB || "nutriscan");
             })
             .catch(function (error) {
                 clientPromise = null;
@@ -29,9 +30,20 @@ function getDb() {
 }
 
 function getCollection(name) {
+    if (collectionProvider) return Promise.resolve(collectionProvider(name));
     return getDb().then(function (db) {
         return db.collection(name);
     });
 }
 
-module.exports = { getDb, getCollection };
+function setCollectionProvider(provider) {
+    if (process.env.NODE_ENV !== "test") {
+        throw new Error("Collection injection is only available in tests.");
+    }
+    if (provider !== null && typeof provider !== "function") {
+        throw new TypeError("Collection provider must be a function or null.");
+    }
+    collectionProvider = provider;
+}
+
+module.exports = { getDb, getCollection, setCollectionProvider };

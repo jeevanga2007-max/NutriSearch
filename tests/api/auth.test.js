@@ -1,10 +1,15 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const crypto = require("node:crypto");
-const { MongoClient, ObjectId } = require("mongodb");
-const { publicUser } = require("../services/auth");
+const { ObjectId } = require("mongodb");
+const { setCollectionProvider } = require("../../services/mongo");
+const { publicUser, hashResetToken } = require("../../services/auth");
 
-process.env.MONGODB_URI = "mongodb://127.0.0.1:27017";
+process.env.NODE_ENV = "test";
+process.env.DB_NAME = "nutrisearch_test";
+delete process.env.MONGODB_URI;
+delete process.env.MONGODB_DB;
+delete process.env.DATABASE_URL;
 process.env.SESSION_SECRET = "test-session-secret-with-more-than-32-characters";
 process.env.GOOGLE_CLIENT_ID = "test-google-client-id";
 delete process.env.GEMINI_API_KEY;
@@ -115,17 +120,10 @@ const collections = {
     product_suggestions: makeCollection([])
 };
 
-MongoClient.prototype.connect = async function () {
-    return this;
-};
-MongoClient.prototype.db = function () {
-    return {
-        collection(name) {
-            if (!collections[name]) collections[name] = makeCollection([]);
-            return collections[name];
-        }
-    };
-};
+setCollectionProvider(function (name) {
+    if (!collections[name]) collections[name] = makeCollection([]);
+    return collections[name];
+});
 
 // Generate an RSA keypair for mocking Google ID tokens
 const { publicKey, privateKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
@@ -153,7 +151,7 @@ function makeGoogleJwt(claims) {
     return header + "." + payload + "." + sig;
 }
 
-const app = require("../server");
+const app = require("../../server");
 // Ensure tests use local dev resetUrl mode instead of external SMTP
 delete process.env.SMTP_USER;
 delete process.env.SMTP_PASS;
@@ -220,6 +218,34 @@ test("signup, login, me, update, and logout flow", async function () {
 
     const logoutRes = await fetch(base + "/api/auth/logout", { method: "POST" });
     assert.strictEqual(logoutRes.status, 200);
+    const clearedCookie = logoutRes.headers.get("set-cookie");
+    assert.match(clearedCookie, /nutrisearch_session=/);
+    assert.match(clearedCookie, /Expires=Thu, 01 Jan 1970/i);
+});
+
+test("signup validates fields, rejects duplicate emails, and /me rejects missing sessions", async function () {
+    for (const body of [
+        { name: "A", email: "valid@example.com", password: "password123" },
+        { name: "Valid Name", email: "not-an-email", password: "password123" },
+        { name: "Valid Name", email: "valid@example.com", password: "short" }
+    ]) {
+        const response = await fetch(base + "/api/auth/signup", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+        });
+        assert.equal(response.status, 400);
+    }
+
+    const duplicate = await fetch(base + "/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: "Another Alice", email: "alice@example.com", password: "password123" })
+    });
+    assert.equal(duplicate.status, 409);
+
+    const me = await fetch(base + "/api/auth/me");
+    assert.equal(me.status, 401);
 });
 
 test("production auth uses secure cookies and never returns reset links", async function () {
@@ -311,11 +337,18 @@ test("forgot-password returns 404 when user does not exist", async function () {
 });
 
 test("forgot-password and reset-password flow updates password and invalidates token", async function () {
-    const forgotRes = await fetch(base + "/api/auth/forgot-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: "alice@example.com" })
-    });
+    const originalLog = console.log;
+    console.log = function () {};
+    let forgotRes;
+    try {
+        forgotRes = await fetch(base + "/api/auth/forgot-password", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: "alice@example.com" })
+        });
+    } finally {
+        console.log = originalLog;
+    }
     assert.strictEqual(forgotRes.status, 200);
     const forgotBody = await forgotRes.json();
     assert.ok(forgotBody.resetUrl);
@@ -352,6 +385,21 @@ test("forgot-password and reset-password flow updates password and invalidates t
         body: JSON.stringify({ email: "alice@example.com", password: "newpassword123" })
     });
     assert.strictEqual(loginRes.status, 200);
+});
+
+test("an expired password reset token is rejected", async function () {
+    const alice = collections.users.items.find((user) => user.email === "alice@example.com");
+    assert.ok(alice);
+    const token = "expired-test-token";
+    alice.resetTokenHash = hashResetToken(token);
+    alice.resetTokenExpiresAt = new Date(Date.now() - 60_000);
+
+    const response = await fetch(base + "/api/auth/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, password: "newpassword123" })
+    });
+    assert.equal(response.status, 400);
 });
 
 test("personalized profile details persist across logout and next login", async function () {

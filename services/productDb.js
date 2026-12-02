@@ -188,7 +188,9 @@ async function getSimilarProducts(code, facts, limit) {
 }
 
 function cleanText(value, max, label) {
-    const text = String(value || "").trim();
+    if (value === undefined || value === null) return "";
+    if (typeof value !== "string") throw badRequest(label + " must be text.");
+    const text = value.trim();
     if (text.length > max) throw badRequest(label + " is too long (max " + max + " characters).");
     return text;
 }

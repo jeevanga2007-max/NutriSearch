@@ -6,6 +6,10 @@ scripts/
 nutrisearch-import/
 nutrisearch/
 test/
+tests/
+test-results/
+playwright-report/
+_removed/
 *.csv
 *.gz
 *.log

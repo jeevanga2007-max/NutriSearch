@@ -15,9 +15,15 @@ venv/
 # Operating system files
 .DS_Store
 
-# Product data is kept locally and must not be committed
+# Product data and local importer remain local
 data/
+scripts/
 nutrisearch-import/
 *.csv
 *.gz
 *.log
+
+# Local recovery copies from approved cleanup
+_removed/
+test-results/
+playwright-report/

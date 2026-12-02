@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { getAiSelection, selectWithAi, validateSelection } = require("../services/aiAssessment");
+const { getAiSelection, selectWithAi, validateSelection } = require("../../services/aiAssessment");
 
 const reasons = [
     { id: "sugar-match", text: "Sugar is 2 g per 100 g; selected threshold is <= 5 g." },
