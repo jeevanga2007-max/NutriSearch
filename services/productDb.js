@@ -3,6 +3,7 @@
 const { MongoClient } = require("mongodb");
 const { splitIngredients, buildNutrition, cleanScore } = require("./helpers");
 const { analyse } = require("./rating");
+const { useNeonPostgres, getNeonProductsCollection, getNeonSuggestionsCollection } = require("./neonDb");
 
 // Form field name -> database key, with the largest value we accept (per 100 g)
 const NUMBER_FIELDS = {
@@ -19,7 +20,10 @@ const NUMBER_FIELDS = {
 let collectionPromise = null;
 let suggestionsPromise = null;
 
-function getCollection() {
+async function getCollection() {
+    if (useNeonPostgres()) {
+        return getNeonProductsCollection();
+    }
     if (!collectionPromise) {
         const client = new MongoClient(process.env.MONGODB_URI);
         collectionPromise = client.connect().then(function () {
@@ -30,7 +34,10 @@ function getCollection() {
     return collectionPromise;
 }
 
-function getSuggestionsCollection() {
+async function getSuggestionsCollection() {
+    if (useNeonPostgres()) {
+        return getNeonSuggestionsCollection();
+    }
     if (!suggestionsPromise) {
         const client = new MongoClient(process.env.MONGODB_URI);
         suggestionsPromise = client.connect().then(function () {

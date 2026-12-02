@@ -1,6 +1,7 @@
 const { MongoClient } = require("mongodb");
 const { promisify } = require("node:util");
 const crypto = require("node:crypto");
+const { useNeonPostgres, getNeonUsersCollection } = require("./neonDb");
 
 const scrypt = promisify(crypto.scrypt);
 const SESSION_COOKIE = "nutrisearch_session";
@@ -10,9 +11,12 @@ let clientPromise;
 let googleKeys;
 let googleKeysFetchedAt = 0;
 
-function getUsers() {
-    if (!process.env.MONGODB_URI) throw new Error("MONGODB_URI is not configured.");
+async function getUsers() {
     if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) throw new Error("SESSION_SECRET must contain at least 32 characters.");
+    if (useNeonPostgres()) {
+        return getNeonUsersCollection();
+    }
+    if (!process.env.MONGODB_URI) throw new Error("MONGODB_URI is not configured.");
     if (!clientPromise) {
         const client = new MongoClient(process.env.MONGODB_URI);
         clientPromise = client.connect().then(async function () {
