@@ -29,7 +29,8 @@ backup.
 The authenticated `GET /api/auth/me` response includes only the signed-in
 account's public details and saved profile. `PATCH /api/auth/me` accepts a
 `profile` object with optional `age`, `sex`, `height`, `weight`,
-`activityLevel`, `goal`, `diet`, `focusOn`, and `allergies` fields. The server
+`activityLevel`, `goal`, `diet`, `focusOn`, `allergies`, `restrictions`, and
+`foodPreferences` fields. The server
 validates and stores it on the account selected by the existing signed session
 cookie; the browser cannot select another account.
 
@@ -66,6 +67,31 @@ advice. Existing MongoDB catalog documents will not gain category, diet-label,
 allergen-tag or trace fields automatically; alternatives and assessments are
 limited by the coverage of the loaded catalog.
 
+## How recommendations work
+
+The home page uses **content-based filtering**: it compares catalog nutrition
+and product details with the signed-in user's saved food preferences. A
+**rule-based recommendation** score applies the per-100-g thresholds for sugar,
+salt, protein, fat, fibre, and energy, along with Nutri-Score, image, and NOVA
+points. Responses include product details and short match reasons, never the
+saved profile itself.
+
+Allergy, ingredient-avoid, and compatible-diet checks are **hard filters**:
+products that conflict with available catalog evidence are left out. Nutrition
+matches are **soft scoring**: stronger matches add more points and make a
+product more likely to appear, without making a health claim. Incomplete
+ingredient information is treated conservatively when avoid-list preferences
+are set.
+
+Guests and signed-in users without usable product preferences use a **cold-start
+fallback** built from Indian-market brands with a sufficiently large eligible
+catalog pool. The server uses **weighted random sampling** so higher-scoring
+matches are more likely while results still vary. A **diversity re-ranking**
+step keeps at most one product per first-listed brand. A **novelty filter**
+excludes recently shown barcodes; the shuffle control asks for a fresh set.
+
+Future work: collaborative filtering and a hybrid recommender once saved lists exist.
+
 ## Project files
 
 - `client/` contains the React + Vite frontend (`client/src/`, `client/index.html`, `client/vite.config.js`, `client/vercel.json`, `client/package.json`).
@@ -81,4 +107,4 @@ Run the tests with `npm test` (and `npm run test:all` for static checks, unit/AP
 
 ## Deploy on Vercel
 
-NutriSearch is organized into separate `server/` (Express API) and `client/` (React + Vite UI) directories so you can deploy two Vercel projects from the same GitHub repository (API first with Root Directory `server`, then UI with Root Directory `client` and `VITE_API_BASE` set to the API URL). Follow [DEPLOY.md](DEPLOY.md) to configure MongoDB Atlas, both Vercel projects, and optional Google sign-in, AI explanations, and reset email delivery.
+NutriSearch is organized into separate `server/` (Express API) and `client/` (React + Vite UI) directories so you can deploy two Vercel projects from the same GitHub repository (API first with Root Directory `server`, then UI with Root Directory `client`). The UI Vercel rewrite proxies `/api/*` through the frontend origin, so leave `VITE_API_BASE` unset. Follow [DEPLOY.md](DEPLOY.md) to configure MongoDB Atlas, both Vercel projects, and optional Google sign-in, AI explanations, and reset email delivery.

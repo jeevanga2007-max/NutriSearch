@@ -4,8 +4,8 @@ const { execFileSync } = require("node:child_process");
 const parse5 = require("parse5");
 
 const root = path.resolve(__dirname, "..");
-const clientDir = path.join(root, "client");
-const distDir = path.join(clientDir, "dist");
+const frontendDir = path.join(root, "client");
+const distDir = path.join(frontendDir, "dist");
 const ignoredDirs = new Set([".git", "node_modules", "data", "_removed", "test-results", "playwright-report"]);
 const errors = [];
 const warnings = [];
@@ -78,8 +78,8 @@ function resolveLocalTarget(raw, sourceFile) {
     try { url = new URL(raw, "http://nutrisearch.test" + (sourceFile ? "/" + path.relative(distDir, sourceFile).split(path.sep).join("/") : "/")); }
     catch (_) { return null; }
     let pathname = decodeURIComponent(url.pathname || "/");
-    if (sourceFile === path.join(clientDir, "index.html")) {
-        return { path: path.resolve(clientDir, "." + pathname), fragment: url.hash.slice(1) };
+    if (sourceFile === path.join(frontendDir, "index.html")) {
+        return { path: path.resolve(frontendDir, "." + pathname), fragment: url.hash.slice(1) };
     }
     if (routeAliases.has(pathname)) pathname = routeAliases.get(pathname);
     if (!path.extname(pathname) && pathname !== "/") pathname += ".html";

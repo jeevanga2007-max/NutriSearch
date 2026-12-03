@@ -889,15 +889,34 @@ main { flex: 1; }
 
 
 /* ── Suggestion Chips ── */
+.suggestion-area {
+    width: min(100%, 900px);
+    margin: 16px auto 0;
+    padding-inline: 12px;
+    position: relative;
+    z-index: 2;
+}
+
 .suggestions {
     display: flex;
     align-items: center;
     justify-content: center;
     flex-wrap: wrap;
     gap: 8px;
-    margin-top: 16px;
+    min-height: 36px;
+    margin-top: 0;
     position: relative;
     z-index: 2;
+}
+
+.suggestion-list {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .try-label {
@@ -905,9 +924,15 @@ main { flex: 1; }
     font-size: 9.5px;
     font-weight: 500;
     margin-right: 2px;
+    flex: 0 0 auto;
 }
 
 .suggestion-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    max-width: 100%;
     background-color: var(--white);
     border: 1px solid var(--border-color);
     border-radius: 20px;
@@ -919,6 +944,78 @@ main { flex: 1; }
     transition: all var(--duration-fast) var(--ease-out);
     position: relative;
     overflow: hidden;
+    text-decoration: none;
+    line-height: 1.25;
+}
+
+.product-suggestion-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.suggestion-skeleton {
+    display: inline-block;
+    width: 88px;
+    height: 30px;
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    background: linear-gradient(100deg, var(--bg-surface-secondary) 30%, var(--white) 50%, var(--bg-surface-secondary) 70%);
+    background-size: 220% 100%;
+    animation: suggestion-shimmer 1.25s linear infinite;
+}
+
+.suggestion-skeleton:nth-child(2n) { width: 104px; }
+.suggestion-skeleton:nth-child(3n) { width: 76px; }
+
+@keyframes suggestion-shimmer {
+    to { background-position-x: -220%; }
+}
+
+.suggestion-reason {
+    min-height: 15px;
+    margin: 6px 4px 0;
+    color: var(--text-secondary);
+    font-size: 10px;
+    text-align: center;
+}
+
+.suggestion-reason[hidden] { display: none; }
+
+.suggestion-shuffle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 30px;
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    background: var(--white);
+    color: var(--text-secondary);
+    font-size: 17px;
+    cursor: pointer;
+    transition: color var(--duration-fast) ease, border-color var(--duration-fast) ease, transform var(--duration-fast) ease;
+}
+
+.suggestion-shuffle:hover:not(:disabled) {
+    color: var(--primary);
+    border-color: var(--primary);
+    transform: rotate(35deg);
+}
+
+.suggestion-shuffle:disabled { opacity: 0.55; cursor: wait; }
+
+.suggestion-chip:focus-visible,
+.suggestion-shuffle:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 3px;
+}
+
+.product-suggestion-chip .nutri-badge {
+    width: 16px;
+    height: 16px;
+    font-size: 8px;
 }
 
 .suggestion-chip.visible {
@@ -946,6 +1043,8 @@ main { flex: 1; }
 
 @media (prefers-reduced-motion: reduce) {
     .suggestion-chip { opacity: 1; transform: none; }
+    .suggestion-skeleton { animation: none; }
+    .suggestion-shuffle { transition: none; }
 }
 
 

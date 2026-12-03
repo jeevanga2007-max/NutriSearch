@@ -5,6 +5,7 @@ let pageErrors;
 let failedRequests;
 let unexpectedExternalRequests;
 let expectedApiErrorStatuses;
+let expectedRecommendationAbort;
 
 test.beforeEach(async ({ page }, testInfo) => {
     consoleErrors = [];
@@ -12,8 +13,10 @@ test.beforeEach(async ({ page }, testInfo) => {
     failedRequests = [];
     unexpectedExternalRequests = [];
     expectedApiErrorStatuses = new Set();
+    expectedRecommendationAbort = false;
     page.on("console", (message) => {
         if (message.type() !== "error") return;
+        if (expectedRecommendationAbort && message.text().includes("net::ERR_FAILED")) return;
         const status = message.text().match(/status of (400|409) \(/)?.[1];
         if (status && expectedApiErrorStatuses.has(Number(status))) {
             expectedApiErrorStatuses.delete(Number(status));
@@ -28,12 +31,20 @@ test.beforeEach(async ({ page }, testInfo) => {
         }
     });
     page.on("pageerror", (error) => pageErrors.push(error.message));
-    page.on("requestfailed", (request) => failedRequests.push(request.url() + " — " + request.failure()?.errorText));
+    page.on("requestfailed", (request) => {
+        if (new URL(request.url()).pathname === "/api/products/recommended" && (request.failure()?.errorText === "net::ERR_ABORTED" || expectedRecommendationAbort)) {
+            return;
+        }
+        failedRequests.push(request.url() + " — " + request.failure()?.errorText);
+    });
     await page.route("**/*", async (route) => {
         const requestUrl = new URL(route.request().url());
         if (requestUrl.origin === "http://127.0.0.1:4173") return route.continue();
         if (requestUrl.hostname === "fonts.googleapis.com") {
             return route.fulfill({ status: 200, contentType: "text/css", body: "/* offline font fixture */" });
+        }
+        if (requestUrl.hostname === "images.example.test") {
+            return route.fulfill({ status: 200, contentType: "image/svg+xml", body: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1\" height=\"1\"/>" });
         }
         unexpectedExternalRequests.push(requestUrl.href);
         return route.fulfill({ status: 200, body: "" });
@@ -76,13 +87,63 @@ test.afterEach(async ({ page }, testInfo) => {
     expect(unexpectedExternalRequests, "unexpected internet requests").toEqual([]);
 });
 
-test("home search and suggested search open seeded results", async ({ page }) => {
+test("home search opens seeded results and recommendations link to products", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("searchbox", { name: "Search for a food product" })).toBeVisible();
-    await expect(page.getByRole("group", { name: "Suggested searches" })).toBeVisible();
-    await page.getByRole("button", { name: "Maggi", exact: true }).click();
+    await expect(page.locator("#suggestionList .product-suggestion-chip")).toHaveCount(6);
+    await expect(page.locator("#suggestionLabel")).toHaveText("Recommended for you");
+    await expect(page.locator("#suggestionList .product-suggestion-chip").first()).toHaveAttribute("href", /product\.html\?code=\d{8,14}/);
+    await page.getByRole("searchbox", { name: "Search for a food product" }).fill("Maggi");
+    await page.getByRole("button", { name: "Search", exact: true }).click();
     await expect(page).toHaveURL(/results\.html\?q=Maggi/i);
     await expect(page.locator("#resultsTitle")).toContainText(/maggi/i);
+});
+
+test("guest recommendations vary across reloads and shuffle avoids the current set", async ({ page }) => {
+    await page.context().clearCookies();
+    await page.goto("/");
+    await expect(page.locator("#suggestionLabel")).toHaveText("Try:");
+    await expect(page.locator("#suggestionList .product-suggestion-chip")).toHaveCount(6);
+    const sets = [];
+    for (let load = 0; load < 5; load++) {
+        const codes = await page.locator("#suggestionList .product-suggestion-chip").evaluateAll((links) => links.map((link) => link.dataset.productCode));
+        sets.push(codes);
+        if (load < 4) {
+            await page.reload();
+            await expect(page.locator("#suggestionList .product-suggestion-chip")).toHaveCount(6);
+        }
+    }
+    for (let index = 1; index < sets.length; index++) {
+        expect(sets[index].some((code) => sets[index - 1].includes(code))).toBe(false);
+    }
+    expect(new Set(sets.map((codes) => codes.join(","))).size).toBeGreaterThan(1);
+    await page.locator("#shuffleBtn").click();
+    await expect.poll(async () => page.locator("#suggestionList .product-suggestion-chip").evaluateAll((links) => links.map((link) => link.dataset.productCode))).not.toEqual(sets.at(-1));
+    const shuffledCodes = await page.locator("#suggestionList .product-suggestion-chip").evaluateAll((links) => links.map((link) => link.dataset.productCode));
+    expect(shuffledCodes.some((code) => sets.at(-1).includes(code))).toBe(false);
+});
+
+test("personalized home recommendations obey the saved low-sugar preference", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("#suggestionLabel")).toHaveText("Recommended for you");
+    const codes = await page.locator("#suggestionList .product-suggestion-chip").evaluateAll((links) => links.map((link) => link.dataset.productCode));
+    expect(codes).toHaveLength(6);
+    for (const code of codes) {
+        const response = await page.request.get(`/api/products/${code}`);
+        expect(response.ok()).toBe(true);
+        const product = await response.json();
+        const sugar = product.nutrition.find((row) => row.label === "Sugars");
+        expect(sugar).toBeTruthy();
+        expect(sugar.value).toBeLessThanOrEqual(10);
+    }
+});
+
+test("recommendation API failure leaves the static search chips available", async ({ page }) => {
+    expectedRecommendationAbort = true;
+    await page.route("**/api/products/recommended**", (route) => route.abort());
+    await page.goto("/");
+    await expect(page.locator("#suggestionList .suggestion-chip[data-query]")).toHaveCount(5);
+    await expect(page.getByRole("button", { name: "Maggi", exact: true })).toBeVisible();
 });
 
 test("results filters and empty search state render", async ({ page }) => {

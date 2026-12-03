@@ -68,6 +68,7 @@ export default function ProductPage() {
   const navigate = useNavigate();
   const code = searchParams.get("code") || "";
   const query = searchParams.get("q") || "";
+  const backTo = query ? `/results.html?q=${encodeURIComponent(query)}` : "/index.html";
   const preview = location.state?.previewProduct?.code === code ? location.state.previewProduct : null;
   const previewImageUrl = isSafeImage(preview?.image) ? preview.image : "";
   const speculativeDetailUrl = toDetailImageCandidate(previewImageUrl);
@@ -197,8 +198,8 @@ export default function ProductPage() {
     <main>
       <section className="product-page" id="product">
         <div className="page-container">
-          <Link to={`/results.html?q=${encodeURIComponent(query)}`} className="back-link" id="backLink">
-            ← Back to results
+          <Link to={backTo} className="back-link" id="backLink">
+            {query ? "← Back to results" : "← Back to home"}
           </Link>
 
           {loading && !preview && (

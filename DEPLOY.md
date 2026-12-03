@@ -3,7 +3,7 @@
 This repository is organized with separate `server/` (Express REST API) and `client/` (React + Vite UI) directories, matching the two-project Vercel deployment workflow:
 
 1. **API** — Root Directory `server` → e.g. `https://nutrisearch-api.vercel.app`
-2. **UI** — Root Directory `client` → e.g. `https://nutrisearch.vercel.app`
+2. **UI** — Root Directory `client` → e.g. `https://nutrisearch-five.vercel.app`
 
 Both connect to a **MongoDB Atlas** cloud database.
 
@@ -50,9 +50,8 @@ Both connect to a **MongoDB Atlas** cloud database.
 2. Set **Project Name** to something like `nutrisearch`.
 3. Set **Root Directory** to `client`.
 4. Framework Preset: **Vite** (`npm run build`, Output Directory `dist`).
-5. Add the Production environment variable:
-   - `VITE_API_BASE`: your deployed API URL (e.g. `https://nutrisearch-api.vercel.app`, **no trailing slash**).
-6. Click **Deploy**. `client/vercel.json` handles client-side route refreshes (`/results`, `/product`, `/login`, `/profile`, etc.).
+5. Remove `VITE_API_BASE` from the UI project's environment variables. `client/vercel.json` proxies `/api/*` through the UI origin to `https://nutri-search.vercel.app`, which also keeps login cookies first-party in Safari.
+6. Click **Deploy**. `client/vercel.json` proxies API calls and handles client-side route refreshes (`/results`, `/product`, `/login`, `/profile`, etc.).
 7. After getting the UI URL:
    - Optionally set `CORS_ORIGIN`, `CLIENT_URL`, and `BASE_URL` on the **API** project to the UI URL and redeploy the API.
    - For Google sign-in, add the UI origin (`https://nutrisearch.vercel.app`) to **Authorized JavaScript origins** in Google Cloud Console.
@@ -61,5 +60,5 @@ Both connect to a **MongoDB Atlas** cloud database.
 
 - Open the UI URL `/` and confirm the home page and styling load.
 - Search for a product (e.g. `/results?q=maggi`) and refresh the page to verify `client/vercel.json` routing.
-- Open a product page and confirm API calls go to `VITE_API_BASE`.
-- Sign up, log in, refresh, and check `Profile` / `Saved` to confirm cross-origin session cookies (`SameSite=None; Secure`) persist properly.
+- Open `/api/auth/config` on the UI origin and confirm it returns JSON through the proxy.
+- Sign up, log in, refresh, and check `Profile` / `Saved` to confirm the session persists in Safari and other browsers.

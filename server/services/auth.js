@@ -170,8 +170,8 @@ function publicProfile(profile) {
         diet: ["Vegetarian", "Eggetarian", "Vegan", "Non-veg"].includes(profile.diet) ? profile.diet : null,
         focusOn: Array.isArray(profile.focusOn)
             ? profile.focusOn.filter(function (value) {
-                return ["Low sugar", "Low sodium", "High protein", "Low fat"].includes(value);
-            }).slice(0, 4)
+                return ["Low sugar", "Low sodium", "High protein", "Low fat", "High fibre"].includes(value);
+            }).slice(0, 5)
             : [],
         allergies: Array.isArray(profile.allergies)
             ? profile.allergies.filter(function (value) { return typeof value === "string"; })
@@ -202,4 +202,30 @@ async function currentUser(req) {
     return user ? publicUser(user) : null;
 }
 
-module.exports = { getUsers, normalizeEmail, hashPassword, verifyPassword, hashResetToken, sendPasswordResetEmail, setSession, SESSION_COOKIE, sessionCookieOptions, verifyGoogleCredential, DEFAULT_ADMIN_EMAIL, isDefaultAdmin, isAdminUser, publicUser, currentUser };
+// Internal-only profile access for server-side personalization. This does not
+// add private profile fields to any public API response.
+async function getRecommendationProfile(req) {
+    const id = verifySession(req.cookies && req.cookies[SESSION_COOKIE]);
+    if (!id) return null;
+    const { ObjectId } = require("mongodb");
+    if (!ObjectId.isValid(id)) return null;
+    const user = await (await getUsers()).findOne({ _id: new ObjectId(id) }, { projection: { profile: 1 } });
+    const profile = user && user.profile;
+    if (!profile || typeof profile !== "object" || Array.isArray(profile)) return null;
+    const allowedGoals = ["Lose weight", "Maintain", "Build muscle", "Eat healthier"];
+    const allowedDiets = ["Vegetarian", "Eggetarian", "Vegan", "Non-veg"];
+    const allowedFocus = ["Low sugar", "Low sodium", "High protein", "Low fat", "High fibre"];
+    const list = (value, maxItems, maxLength) => Array.isArray(value)
+        ? value.filter((item) => typeof item === "string").map((item) => item.trim().slice(0, maxLength)).filter(Boolean).slice(0, maxItems)
+        : [];
+    return {
+        goal: allowedGoals.includes(profile.goal) ? profile.goal : null,
+        diet: allowedDiets.includes(profile.diet) ? profile.diet : null,
+        focusOn: list(profile.focusOn, 5, 30).filter((item) => allowedFocus.includes(item)),
+        allergies: list(profile.allergies, 20, 80),
+        restrictions: list(profile.restrictions, 12, 50),
+        foodPreferences: list(profile.foodPreferences, 12, 50)
+    };
+}
+
+module.exports = { getUsers, normalizeEmail, hashPassword, verifyPassword, hashResetToken, sendPasswordResetEmail, setSession, SESSION_COOKIE, sessionCookieOptions, verifyGoogleCredential, DEFAULT_ADMIN_EMAIL, isDefaultAdmin, isAdminUser, publicUser, currentUser, getRecommendationProfile };

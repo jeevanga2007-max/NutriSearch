@@ -2,11 +2,12 @@
 
 const express = require("express");
 const { searchProducts, getProduct, getSimilarProducts, suggestProduct, getCollection } = require("../services/productDb");
-const { currentUser } = require("../services/auth");
+const { currentUser, getRecommendationProfile } = require("../services/auth");
 const { assessProduct, rankAlternatives, hasProductPreferences, buildPersonalizedView } = require("../services/personalization");
 const { getAiSelection } = require("../services/aiAssessment");
 const { extractProductLabels } = require("../services/labelExtractor");
 const { buildRecommendations, hasRecommendationProfile } = require("../services/recommendations");
+const { loadCandidateProducts, profileHasProductPreferences, recommendFromCandidates, parseLimit, parseExclude } = require("../services/recommend");
 
 const router = express.Router();
 
@@ -122,6 +123,35 @@ router.get("/search", async function (req, res, next) {
     try {
         const products = await searchProducts(query);
         res.json({ query: query, count: products.length, products: products });
+    } catch (error) {
+        next(error);
+    }
+});
+
+// GET /api/products/recommended?limit=6&exclude=8901234567890
+// This home-page endpoint is optional-auth and never returns account profile data.
+router.get("/recommended", async function (req, res, next) {
+    res.set("Cache-Control", "no-store");
+    res.vary("Cookie");
+    const limit = parseLimit(req.query.limit);
+    if (limit === null) return res.status(400).json({ error: "limit must be a positive number." });
+    const exclude = parseExclude(req.query.exclude);
+    if (exclude === null) return res.status(400).json({ error: "exclude must contain 8 to 14 digit barcodes." });
+
+    try {
+        const profile = await getRecommendationProfile(req);
+        const personalized = profileHasProductPreferences(profile);
+        const products = await getCollection();
+        if (!personalized) {
+            const popularDocs = await loadCandidateProducts(products, { exclude, popularOnly: true });
+            return res.json(recommendFromCandidates([], popularDocs, null, limit));
+        }
+
+        const [personalizedDocs, popularDocs] = await Promise.all([
+            loadCandidateProducts(products, { exclude, profile }),
+            loadCandidateProducts(products, { exclude, profile, popularOnly: true })
+        ]);
+        res.json(recommendFromCandidates(personalizedDocs, popularDocs, profile, limit));
     } catch (error) {
         next(error);
     }

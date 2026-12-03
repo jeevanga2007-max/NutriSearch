@@ -390,6 +390,7 @@ module.exports = {
     suggestProduct,
     getCollection,
     getSuggestionsCollection,
+    toSummary,
     escapeRegex,
     toAdminProduct,
     buildProductUpdate,

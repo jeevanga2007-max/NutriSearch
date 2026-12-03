@@ -3,18 +3,29 @@ const { ObjectId } = require("mongodb");
 function matches(item, query) {
     return Object.entries(query || {}).every(([key, value]) => {
         if (key === "$or") return Array.isArray(value) && value.some((clause) => matches(item, clause));
+        if (key === "$and") return Array.isArray(value) && value.every((clause) => matches(item, clause));
+        if (key === "$nor") return Array.isArray(value) && !value.some((clause) => matches(item, clause));
         if (key === "$text") {
             const words = String(value && value.$search || "").toLowerCase().split(/\s+/).filter(Boolean);
             const corpus = (String(item.product_name || "") + " " + String(item.brands || "")).toLowerCase();
             return words.every((word) => corpus.includes(word));
         }
         if (value instanceof RegExp) return value.test(String(item[key] || ""));
-        if (value && typeof value === "object" && value.$ne !== undefined) return String(item[key]) !== String(value.$ne);
-        if (value && typeof value === "object" && Array.isArray(value.$in)) {
-            const list = Array.isArray(item[key]) ? item[key] : [item[key]];
-            return value.$in.some((candidate) => list.includes(candidate));
+        if (value && typeof value === "object" && !Array.isArray(value)) {
+            const values = Array.isArray(item[key]) ? item[key] : [item[key]];
+            if (value.$ne !== undefined && values.some((candidate) => String(candidate) === String(value.$ne))) return false;
+            if (Array.isArray(value.$in) && !value.$in.some((candidate) => values.includes(candidate))) return false;
+            if (Array.isArray(value.$nin) && value.$nin.some((candidate) => values.includes(candidate))) return false;
+            if (value.$gt !== undefined && !(item[key] > value.$gt)) return false;
+            if (value.$gte !== undefined && !(item[key] >= value.$gte)) return false;
+            if (value.$lt !== undefined && !(item[key] < value.$lt)) return false;
+            if (value.$lte !== undefined && !(item[key] <= value.$lte)) return false;
+            if (value.$type === "string" && !values.some((candidate) => typeof candidate === "string")) return false;
+            if (value.$type === "number" && !values.some((candidate) => typeof candidate === "number")) return false;
+            if (value.$regex && !values.some((candidate) => value.$regex.test(String(candidate || "")))) return false;
+            if (Object.hasOwn(value, "$exists") && (item[key] !== undefined) !== Boolean(value.$exists)) return false;
+            if (Object.keys(value).every((operator) => ["$ne", "$in", "$nin", "$gt", "$gte", "$lt", "$lte", "$type", "$regex", "$exists"].includes(operator))) return true;
         }
-        if (value && typeof value === "object" && value.$gt !== undefined) return item[key] > value.$gt;
         if (key === "_id") return String(item._id) === String(value);
         return item[key] === value;
     });
@@ -39,8 +50,28 @@ function createCollection(uniqueFields = []) {
     return {
         items,
         async createIndex() {},
+        aggregate(pipeline = []) {
+            let rows = items.map((item) => ({ ...item }));
+            for (const stage of pipeline) {
+                if (stage.$match) {
+                    rows = rows.filter((item) => matches(item, stage.$match));
+                } else if (stage.$set && stage.$set._recommendationBrand) {
+                    rows = rows.map((item) => ({
+                        ...item,
+                        _recommendationBrand: String(item.brands || "").split(",")[0].trim().toLowerCase()
+                    }));
+                } else if (stage.$sample) {
+                    for (let index = rows.length - 1; index > 0; index--) {
+                        const target = Math.floor(Math.random() * (index + 1));
+                        [rows[index], rows[target]] = [rows[target], rows[index]];
+                    }
+                    rows = rows.slice(0, stage.$sample.size);
+                }
+            }
+            return { async toArray() { return rows.map((item) => ({ ...item })); } };
+        },
         find(query = {}, options = {}) {
-            let rows = items.filter((item) => matches(item, query)).map((item) => project(item, options.projection));
+            let rows = items.filter((item) => !item.__recommendationFixture && matches(item, query)).map((item) => project(item, options.projection));
             const cursor = {
                 sort(sortBy) {
                     const [[key, direction]] = Object.entries(sortBy || {});
@@ -123,6 +154,36 @@ function makeTestDatabase() {
             ingredients_analysis_tags: ["en:vegan"], nova_group: code === "8901058000290" ? 4 : 1,
             "energy-kcal_100g": 427, "fat_100g": 16.54, "saturated-fat_100g": 7.4,
             "carbohydrates_100g": 60, "sugars_100g": 3.2, "proteins_100g": 9.3, "salt_100g": 2.8,
+            source: "fixture"
+        });
+    }
+    const { POPULAR_BRANDS } = require("../../server/config/popularBrands");
+    for (let index = 0; index < 42; index++) {
+        const brand = POPULAR_BRANDS[index % POPULAR_BRANDS.length];
+        const code = String(8902000000000 + index);
+        collections.products.items.push({
+            _id: new ObjectId(),
+            code,
+            __recommendationFixture: true,
+            product_name: `${brand} Grain Snack ${index + 1}`,
+            brands: brand,
+            quantity: "50 g",
+            image_small_url: `https://images.example.test/product-${index + 1}.jpg`,
+            ingredients_text: "Rice flour, oats, salt",
+            allergens: "",
+            allergens_tags: [],
+            traces: "",
+            traces_tags: [],
+            labels_tags: ["en:vegan"],
+            ingredients_analysis_tags: ["en:vegan"],
+            nutriscore_grade: ["a", "b", "c", "d", "e"][index % 5],
+            nova_group: index % 6 === 0 ? 4 : 1,
+            "energy-kcal_100g": 150 + (index % 30) * 5,
+            sugars_100g: index % 3 === 2 ? 12 : index % 3 === 1 ? 8 : 3,
+            salt_100g: 0.2 + (index % 4) * 0.2,
+            proteins_100g: 6 + (index % 6),
+            fat_100g: 2 + (index % 5) * 2,
+            fiber_100g: 3 + (index % 5),
             source: "fixture"
         });
     }

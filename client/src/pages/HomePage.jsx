@@ -5,11 +5,13 @@ import SoftAurora from "@/components/SoftAurora";
 import BarcodeScannerModal from "@/components/BarcodeScannerModal";
 import RecommendedForYou from "@/components/RecommendedForYou";
 import { useTheme } from "@/context/ThemeContext";
-import { getFromServer } from "@/lib/api";
+import { apiUrl, FETCH_CREDENTIALS, getFromServer } from "@/lib/api";
 import { extractBarcodeFromQuery } from "@/lib/barcode";
-import { AnimatedNumber, useReducedMotionPref } from "@/components/MotionPrimitives";
+import { AnimatedNumber, NutriBadge, useReducedMotionPref } from "@/components/MotionPrimitives";
 
 const SUGGESTIONS = ["Maggi", "Amul", "Oats", "Parle-G", "Kellogg's"];
+const RECENT_SUGGESTION_KEY = "nutrisearch_recent_suggestions";
+const RECOMMENDATION_TIMEOUT_MS = 4000;
 const NUTRI_CHIPS = [
   { letter: "A", cls: "nb-a", title: "Grade A — Excellent" },
   { letter: "B", cls: "nb-b", title: "Grade B — Good" },
@@ -94,8 +96,16 @@ export default function HomePage() {
   const [searchFocused, setSearchFocused] = useState(false);
   const [hoveredChip, setHoveredChip] = useState(null);
   const [indexedCount, setIndexedCount] = useState(null);
+  const [recommendationState, setRecommendationState] = useState("loading");
+  const [recommendedProducts, setRecommendedProducts] = useState([]);
+  const [recommendationMode, setRecommendationMode] = useState("popular");
+  const [recommendationReason, setRecommendationReason] = useState("");
+  const [shufflePending, setShufflePending] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
   const heroRef = useRef(null);
+  const recommendationRequestRef = useRef(null);
+  const recommendationMountedRef = useRef(false);
+  const shownRecommendationCodesRef = useRef([]);
   const navigate = useNavigate();
   const { theme } = useTheme();
   const reduced = useReducedMotionPref();
@@ -104,6 +114,70 @@ export default function HomePage() {
   const rawMouseY = useMotionValue(0);
   const smoothMouseX = useSpring(rawMouseX, { stiffness: 60, damping: 18 });
   const smoothMouseY = useSpring(rawMouseY, { stiffness: 60, damping: 18 });
+
+  const requestRecommendations = useCallback(async (shuffle = false) => {
+    const controller = new AbortController();
+    if (recommendationRequestRef.current) recommendationRequestRef.current.abort();
+    recommendationRequestRef.current = controller;
+    const timerId = setTimeout(() => controller.abort(), RECOMMENDATION_TIMEOUT_MS);
+    if (shuffle) setShufflePending(true);
+    else setRecommendationState("loading");
+
+    try {
+      let recent = [];
+      try {
+        const stored = JSON.parse(localStorage.getItem(RECENT_SUGGESTION_KEY) || "[]");
+        if (Array.isArray(stored)) recent = stored.filter((code) => typeof code === "string" && /^\d{8,14}$/.test(code)).slice(0, 12);
+      } catch { /* Ignore unavailable or malformed local storage. */ }
+      const excluded = Array.from(new Set([
+        ...(shuffle ? shownRecommendationCodesRef.current : []),
+        ...recent
+      ])).slice(0, 24);
+      const params = new URLSearchParams({ limit: "6" });
+      if (excluded.length) params.set("exclude", excluded.join(","));
+      const response = await fetch(apiUrl(`/api/products/recommended?${params}`), {
+        cache: "no-store",
+        credentials: FETCH_CREDENTIALS,
+        signal: controller.signal
+      });
+      if (!response.ok) throw new Error("Recommendation request failed.");
+      const data = await response.json();
+      const products = Array.isArray(data.products)
+        ? data.products.filter((product) => product && typeof product.code === "string" && /^\d{8,14}$/.test(product.code) && typeof product.name === "string" && product.name.trim())
+        : [];
+      if (!products.length) throw new Error("No recommendations available.");
+      if (!recommendationMountedRef.current || controller.signal.aborted) return;
+
+      setRecommendedProducts(products);
+      setRecommendationMode(data.mode === "personalised" ? "personalised" : "popular");
+      setRecommendationReason(typeof data.reason === "string" ? data.reason : "");
+      setRecommendationState("ready");
+      shownRecommendationCodesRef.current = products.map((product) => product.code);
+      try {
+        const nextRecent = Array.from(new Set([
+          ...shownRecommendationCodesRef.current,
+          ...recent
+        ])).slice(0, 12);
+        localStorage.setItem(RECENT_SUGGESTION_KEY, JSON.stringify(nextRecent));
+      } catch { /* Recommendations still work when storage is unavailable. */ }
+    } catch {
+      if (!recommendationMountedRef.current || controller.signal.aborted && shuffle) return;
+      if (!shuffle) setRecommendationState("fallback");
+    } finally {
+      clearTimeout(timerId);
+      if (recommendationRequestRef.current === controller) recommendationRequestRef.current = null;
+      if (recommendationMountedRef.current && shuffle) setShufflePending(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    recommendationMountedRef.current = true;
+    requestRecommendations(false);
+    return () => {
+      recommendationMountedRef.current = false;
+      if (recommendationRequestRef.current) recommendationRequestRef.current.abort();
+    };
+  }, [requestRecommendations]);
 
   useEffect(() => {
     let cancelled = false;
@@ -360,25 +434,72 @@ export default function HomePage() {
           </motion.p>
         )}
 
-        {/* Suggested Searches */}
-        <div className="suggestions" role="group" aria-label="Suggested searches">
-          <span className="try-label" aria-hidden="true">Try:</span>
-          {SUGGESTIONS.map((item, idx) => (
-            <motion.button
-              key={item}
-              type="button"
-              className="suggestion-chip"
-              data-query={item}
-              onClick={() => goToResults(item)}
-              initial={reduced ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, delay: reduced ? 0 : 0.4 + idx * 0.05 }}
-              whileHover={reduced ? undefined : { y: -2, scale: 1.05 }}
-              whileTap={reduced ? undefined : { scale: 0.96 }}
-            >
-              {item}
-            </motion.button>
-          ))}
+        {/* Recommended products; the static links remain available if the API is offline. */}
+        <div className="suggestion-area">
+          <div className="suggestions" role="group" aria-label="Product suggestions">
+            <span className="try-label" id="suggestionLabel">
+              {recommendationState === "ready" && recommendationMode === "personalised" ? "Recommended for you" : "Try:"}
+            </span>
+            <div className="suggestion-list" id="suggestionList" aria-live="polite">
+              {recommendationState === "loading" && Array.from({ length: 6 }, (_, idx) => (
+                <span className="suggestion-skeleton" key={`skeleton-${idx}`} aria-hidden="true" />
+              ))}
+              {recommendationState === "ready" && recommendedProducts.map((product, idx) => {
+                const why = Array.isArray(product.why) ? product.why.filter((item) => typeof item === "string") : [];
+                const title = [product.name, ...why].filter(Boolean).join(" · ");
+                const name = product.name.length > 28 ? product.name.slice(0, 27).trimEnd() + "…" : product.name;
+                return (
+                  <motion.a
+                    key={product.code}
+                    className="suggestion-chip product-suggestion-chip"
+                    href={`/product.html?code=${encodeURIComponent(product.code)}`}
+                    title={title}
+                    data-product-code={product.code}
+                    initial={reduced ? false : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: reduced ? 0 : 0.25, delay: reduced ? 0 : idx * 0.035 }}
+                    whileHover={reduced ? undefined : { y: -2, scale: 1.035 }}
+                    whileTap={reduced ? undefined : { scale: 0.97 }}
+                  >
+                    <span className="product-suggestion-name">{name}</span>
+                    {product.score && <NutriBadge score={product.score} estimated={Boolean(product.estimated)} />}
+                  </motion.a>
+                );
+              })}
+              {recommendationState === "fallback" && SUGGESTIONS.map((item, idx) => (
+                <motion.button
+                  key={item}
+                  type="button"
+                  className="suggestion-chip"
+                  data-query={item}
+                  onClick={() => goToResults(item)}
+                  initial={reduced ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: reduced ? 0 : 0.25, delay: reduced ? 0 : idx * 0.035 }}
+                  whileHover={reduced ? undefined : { y: -2, scale: 1.05 }}
+                  whileTap={reduced ? undefined : { scale: 0.96 }}
+                >
+                  {item}
+                </motion.button>
+              ))}
+            </div>
+            {recommendationState === "ready" && (
+              <button
+                type="button"
+                className="suggestion-shuffle"
+                id="shuffleBtn"
+                aria-label="Show different suggestions"
+                title="Show different suggestions"
+                disabled={shufflePending}
+                onClick={() => requestRecommendations(true)}
+              >
+                <span aria-hidden="true">↻</span>
+              </button>
+            )}
+          </div>
+          <p className="suggestion-reason" id="suggestionReason" hidden={!recommendationReason}>
+            {recommendationReason}
+          </p>
         </div>
 
         {/* Nutri-Score A-E chips with neighbor magnet nudge */}
