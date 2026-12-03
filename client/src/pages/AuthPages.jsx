@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import SoftAurora from "@/components/SoftAurora";
 import FoodScanningIllustration from "@/components/FoodScanningIllustration";
 import LoginScanDashboardIllustration from "@/components/LoginScanDashboardIllustration";
-import { apiUrl, authRequest } from "@/lib/api";
+import { API_BASE, apiUrl, authRequest } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useReducedMotionPref } from "@/components/MotionPrimitives";
@@ -71,7 +71,17 @@ function GoogleSignInBlock({ mode, onSuccess, onError }) {
     let onErrHandler = null;
 
     fetch(apiUrl("/api/auth/config"), { cache: "no-store" })
-      .then((r) => r.json())
+      .then(async (r) => {
+        const contentType = String(r.headers.get("content-type") || "").toLowerCase();
+        if (!r.ok || !contentType.includes("application/json")) {
+          throw new Error(
+            !API_BASE && !import.meta.env.DEV
+              ? "API server is not configured (set VITE_API_BASE in your frontend deployment)."
+              : "Could not load sign-in settings from the API server."
+          );
+        }
+        return r.json();
+      })
       .then((config) => {
         if (cancelled || !config.googleClientId || !containerRef.current) return;
         setHasClientId(true);
@@ -121,8 +131,12 @@ function GoogleSignInBlock({ mode, onSuccess, onError }) {
           }
         }
       })
-      .catch(() => {
-        if (!cancelled) onErrorRef.current("Could not load sign-in settings.");
+      .catch((err) => {
+        if (!cancelled) {
+          onErrorRef.current(
+            err && err.message ? err.message : "Could not load sign-in settings."
+          );
+        }
       });
 
     return () => {

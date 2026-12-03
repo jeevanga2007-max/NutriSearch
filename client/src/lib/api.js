@@ -23,6 +23,32 @@ export function getPreferredTheme() {
   }
 }
 
+async function parseApiResponse(response, fallbackError) {
+  const contentType = String(response.headers.get("content-type") || "").toLowerCase();
+  if (!contentType.includes("application/json")) {
+    if (response.ok) {
+      const error = new Error(
+        API_BASE
+          ? "API server returned an unexpected non-JSON response. Check VITE_API_BASE and server deployment."
+          : "API server is not reachable. Start the backend server or configure VITE_API_BASE."
+      );
+      error.status = response.status;
+      throw error;
+    }
+    const error = new Error(fallbackError);
+    error.status = response.status;
+    throw error;
+  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(data.error || fallbackError);
+    error.status = response.status;
+    error.code = data.code;
+    throw error;
+  }
+  return data;
+}
+
 export async function getFromServer(url, { timeoutMs = 12000 } = {}) {
   let response;
   const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
@@ -44,14 +70,7 @@ export async function getFromServer(url, { timeoutMs = 12000 } = {}) {
   } finally {
     if (timerId) clearTimeout(timerId);
   }
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const error = new Error(data.error || "Something went wrong. Please try again.");
-    error.status = response.status;
-    error.code = data.code;
-    throw error;
-  }
-  return data;
+  return parseApiResponse(response, "Something went wrong. Please try again.");
 }
 
 export async function postToServer(url, body) {
@@ -66,31 +85,26 @@ export async function postToServer(url, body) {
   } catch {
     throw new Error("Could not reach the server. Please try again.");
   }
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const error = new Error(data.error || "Something went wrong. Please try again.");
-    error.status = response.status;
-    error.code = data.code;
-    throw error;
-  }
-  return data;
+  return parseApiResponse(response, "Something went wrong. Please try again.");
 }
 
 export async function authRequest(url, body, method = "POST") {
-  const response = await fetch(apiUrl(url), {
-    method,
-    headers: { "Content-Type": "application/json" },
-    credentials: FETCH_CREDENTIALS,
-    body: JSON.stringify(body)
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const error = new Error(data.error || "Authentication failed. Please try again.");
-    error.status = response.status;
-    error.code = data.code;
-    throw error;
+  let response;
+  try {
+    response = await fetch(apiUrl(url), {
+      method,
+      headers: { "Content-Type": "application/json" },
+      credentials: FETCH_CREDENTIALS,
+      body: JSON.stringify(body)
+    });
+  } catch {
+    throw new Error(
+      API_BASE
+        ? "Could not reach the API server. Please try again."
+        : "Could not reach the server. Start it with 'npm start' and open http://localhost:3000"
+    );
   }
-  return data;
+  return parseApiResponse(response, "Authentication failed. Please try again.");
 }
 
 export function isSafeImage(url) {
