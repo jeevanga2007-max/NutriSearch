@@ -292,6 +292,9 @@ export default function ProfilePage() {
                 <p>
                   Choose optional food preferences. Product information may be incomplete, and matches are general food information—not medical advice.
                 </p>
+                <p style={{ marginTop: 6, fontSize: 12, opacity: 0.85 }}>
+                  Privacy: Your name, email, saved products, and optional profile preferences are stored only in your NutriSearch account to estimate targets and food matches, and are never shared with third-party advertisers. You can clear any preference field anytime.
+                </p>
               </div>
               <span className="privacy-tag">🔒 Private · optional</span>
             </div>
