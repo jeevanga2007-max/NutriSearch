@@ -75,7 +75,7 @@
 ## 3. Product Detail, Traffic-Light Highlights & Estimated Nutri-Score
 
 - **Purpose:** Displays full ingredients, per-100-g nutrition bars, UK traffic-light tags, allergen/additive/NOVA warnings, and a plain-language summary.
-- **Status:** Complete *(minor gap: `toSummary()` and `toDetail()` in `server/services/productDb.js` do not yet return `estimated: true` for FSA-graded products, whereas `recommend.js` does).*
+- **Status:** Complete
 - **What the user sees:** Product photo, brand, title, Nutri-Score A–E badge, **Quick highlights** box (`tag-good` / `tag-warn` pills + plain-language summary + `"Not medical advice"` note), per-100-g nutrition progress bars, and ingredient chips.
 - **How it works:**
   1. `ProductPage.jsx` loads `GET /api/products/:code` -> `getProduct(code)` -> `toDetail(doc)` (`server/services/productDb.js`).
@@ -126,7 +126,7 @@
   3. `POST /api/auth/google` calls `verifyGoogleCredential(token)` (`server/services/auth.js`), fetching Google's RSA public certs (`https://www.googleapis.com/oauth2/v3/certs`, cached 1 hour) and verifying `RS256` signature, `iss`, `aud === GOOGLE_CLIENT_ID`, `exp`, and `email_verified`.
   4. `POST /api/auth/forgot-password` stores `sha256(token)` + 15-minute expiry on the user doc and sends email via `nodemailer` (`sendPasswordResetEmail`). In `NODE_ENV === "production"`, it always returns a generic message and never exposes `resetUrl`.
 - **Data:** Reads/writes `users` collection (`name`, `email`, `passwordHash`, `googleId`, `authProviders`, `resetTokenHash`, `resetTokenExpiresAt`, `isAdmin`, `createdAt`).
-- **Edge cases and limits:** Duplicate email returns `409`; Google-only accounts trying password login receive a prompt to use Google sign-in; expired/reused reset tokens return `400`.
+- **Edge cases and limits:** Duplicate email returns `409`; Google-only accounts trying password login receive a prompt to use Google sign-in; expired/reused reset tokens return `400`; `POST /api/auth/login` is IP-rate-limited to `20` attempts per `15 min` and `POST /api/auth/forgot-password` to `10` requests per `15 min` (`429`).
 - **Try it:** Open `/signup.html` → create an account → open `/profile.html` → refresh to verify session cookie persistence.
 - **Tests:** `tests/api/auth.test.js`, `tests/e2e/nutrisearch.spec.js`.
 
@@ -368,7 +368,7 @@ sequenceDiagram
    `server/services/recommend.js` uses content-based filtering + Efraimidis–Spirakis weighted sampling with brand diversity (max 1 item per first-listed brand) and `localStorage` novelty exclusion. Signed-in users with preferences get matched against nutrition/diet/allergy rules; guests fall back to 33 curated Indian-market `POPULAR_BRANDS`.
 
 10. **What are the main limitations of NutriSearch right now?**
-    Catalog completeness depends on Open Food Facts contributors (missing ingredients are treated conservatively as unknown, never "safe"); rate limiters are in-memory per serverless instance; and `toSummary()`/`toDetail()` in `productDb.js` do not yet expose the `estimated` Nutri-Score flag.
+    Catalog completeness depends on Open Food Facts contributors (missing ingredients are treated conservatively as unknown, never "safe"), and rate limiters are in-memory per serverless instance rather than a shared Redis store.
 
 11. **How was the catalog data imported?**
     `scripts/import_products.py` streams `data/en.openfoodfacts.org.products.csv.gz` in 100,000-row chunks with `pandas`, keeps products tagged `en:india` with a barcode and name, drops/recreates `nutriscan.products` with a unique `code` index, and bulk-inserts with `pymongo`.

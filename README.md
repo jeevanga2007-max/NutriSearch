@@ -242,9 +242,7 @@ All nutrition highlights, Nutri-Score estimates, and personalized assessments in
 ## Known Limitations
 
 - Catalog coverage varies: many Open Food Facts products lack complete `ingredients_text`, `allergens`, `traces`, or `labels_tags`, so NutriSearch marks unverified fields as unknown rather than assuming safety.
-- Estimated Nutri-Score (`nutriscore-fsa-v1`) is computed for user-submitted products when core nutrition fields exist, but `toSummary()` and `toDetail()` in `server/services/productDb.js` do not yet forward the `estimated` boolean flag to search results or product pages (only `/api/products/recommended` currently sends it).
-- Rate limiters (`tooManyAdds`, `tooManyExtractions`) and the Google public-key cache live in process memory per serverless instance rather than a shared Redis store.
-- `react-router` v6 currently triggers 2 `npm audit` advisories (1 moderate, 1 high; upstream fix is in `react-router-dom` v7).
+- Rate limiters (`tooManyAdds`, `tooManyExtractions`, `tooManyLogins`, `tooManyResetRequests`) and the Google public-key cache live in process memory per serverless instance rather than a shared Redis store.
 
 ---
 
