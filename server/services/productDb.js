@@ -92,6 +92,7 @@ function toSummary(doc) {
         brand: firstBrand(doc.brands),
         size: doc.quantity || "",
         score: cleanScore(doc.nutriscore_grade),
+        estimated: doc.nutriscore_methodology === "nutriscore-fsa-v1",
         image: safeImage(doc.image_small_url),
         category: String(doc.categories_en || "").trim(),
         categoryTags: stringList(doc.categories_tags),
@@ -112,6 +113,7 @@ function toDetail(doc) {
         category: String(doc.categories_en || "").trim(),
         categoryTags: stringList(doc.categories_tags),
         score: cleanScore(doc.nutriscore_grade),
+        estimated: doc.nutriscore_methodology === "nutriscore-fsa-v1",
         image: safeImage(doc.image_url || doc.image_small_url),
         ingredients: splitIngredients(doc.ingredients_text),
         nutrition: buildNutrition(doc),
@@ -130,7 +132,7 @@ async function searchProducts(query) {
 
     const col = await getCollection();
     const fields = { _id: 0, code: 1, product_name: 1, brands: 1, quantity: 1,
-                     nutriscore_grade: 1, image_small_url: 1, categories_en: 1,
+                     nutriscore_grade: 1, nutriscore_methodology: 1, image_small_url: 1, categories_en: 1,
                      categories_tags: 1, ingredients_text: 1, allergens: 1,
                      allergens_tags: 1, traces: 1, traces_tags: 1, labels_tags: 1,
                      ingredients_analysis_tags: 1, "sugars_100g": 1, "salt_100g": 1,

@@ -13,6 +13,25 @@ export default function Footer() {
       </div>
       <div className="footer-inner">
         Built for SDG 3 (Good Health &amp; Well-being) and SDG 12 (Responsible Consumption) ·{" "}
+        Data from{" "}
+        <a
+          href="https://world.openfoodfacts.org/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="link-green"
+        >
+          Open Food Facts
+        </a>{" "}
+        (
+        <a
+          href="https://opendatacommons.org/licenses/odbl/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="link-green"
+        >
+          ODbL
+        </a>
+        ) ·{" "}
         <Link to="/add-product.html" className="link-green">
           Add a product
         </Link>

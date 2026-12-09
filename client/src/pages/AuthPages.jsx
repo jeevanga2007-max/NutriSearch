@@ -364,6 +364,10 @@ export function SignupPage() {
           onError={(errText) => setMsg({ text: errText, ok: false })}
         />
 
+        <p className="ai-note" role="note" style={{ marginTop: 10 }}>
+          Privacy: We store your name, email, salted password hash, and optional food preferences only for your NutriSearch account.
+        </p>
+
         <p className="auth-switch">
           Already have an account? <Link to="/login.html" className="link-green">Log in</Link>
         </p>

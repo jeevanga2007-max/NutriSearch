@@ -5,6 +5,34 @@ const { getCollection, toAdminProduct } = require("../services/productDb");
 
 const router = express.Router();
 
+function makeIpRateLimiter(maxAttempts, windowMs) {
+    const attempts = new Map();
+    return function tooMany(ip) {
+        try {
+            if (typeof ip !== "string" || !ip) return false;
+            const now = Date.now();
+            if (attempts.size > 5000) {
+                for (const [key, entry] of attempts) {
+                    if (entry.resetAt <= now) attempts.delete(key);
+                }
+                if (attempts.size > 5000) return false;
+            }
+            const entry = attempts.get(ip);
+            if (!entry || entry.resetAt <= now) {
+                attempts.set(ip, { count: 1, resetAt: now + windowMs });
+                return false;
+            }
+            entry.count++;
+            return entry.count > maxAttempts;
+        } catch (_) {
+            return false;
+        }
+    };
+}
+
+const tooManyLogins = makeIpRateLimiter(20, 15 * 60 * 1000);
+const tooManyForgotPasswords = makeIpRateLimiter(10, 15 * 60 * 1000);
+
 router.get("/config", function (req, res) {
     res.set("Cache-Control", "no-store");
     res.json({ googleClientId: process.env.GOOGLE_CLIENT_ID || null });
@@ -170,6 +198,9 @@ router.post("/signup", async function (req, res) {
 });
 
 router.post("/login", async function (req, res) {
+    if (tooManyLogins(req.ip)) {
+        return res.status(429).json({ error: "Too many login attempts. Please wait a few minutes and try again." });
+    }
     const email = normalizeEmail(req.body.email);
     const password = String(req.body.password || "");
     try {
@@ -269,6 +300,9 @@ router.patch("/me", async function (req, res) {
 });
 
 router.post("/forgot-password", async function (req, res) {
+    if (tooManyForgotPasswords(req.ip)) {
+        return res.status(429).json({ error: "Too many reset requests. Please wait a few minutes and try again." });
+    }
     const emailCheck = validateEmail(req.body.email);
     if (emailCheck.error) return res.status(400).json({ error: emailCheck.error });
 
