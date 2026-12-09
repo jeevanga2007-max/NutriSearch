@@ -807,3 +807,29 @@ test("assessment endpoint reads the session profile and falls back without the A
     assert.ok(body.assessment.reasons.some(function (reason) { return reason.id === "focus-sugar-match"; }));
     assert.strictEqual(Object.hasOwn(body, "profile"), false);
 });
+
+test("login and forgot-password are rate limited per IP", async function () {
+    const loginIp = "198.51.100.77";
+    const loginResponses = [];
+    for (let i = 0; i < 21; i++) {
+        loginResponses.push(await fetch(base + "/api/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Forwarded-For": loginIp },
+            body: JSON.stringify({ email: "nobody@example.com", password: "wrongpassword" })
+        }));
+    }
+    assert.strictEqual(loginResponses.slice(0, 20).every((r) => r.status === 401), true);
+    assert.strictEqual(loginResponses[20].status, 429);
+
+    const forgotIp = "198.51.100.78";
+    const forgotResponses = [];
+    for (let i = 0; i < 11; i++) {
+        forgotResponses.push(await fetch(base + "/api/auth/forgot-password", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Forwarded-For": forgotIp },
+            body: JSON.stringify({ email: "nobody@example.com" })
+        }));
+    }
+    assert.strictEqual(forgotResponses.slice(0, 10).every((r) => r.status === 404), true);
+    assert.strictEqual(forgotResponses[10].status, 429);
+});
