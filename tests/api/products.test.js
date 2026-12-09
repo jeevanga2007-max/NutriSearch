@@ -308,3 +308,30 @@ test("API root returns JSON metadata and handles Vercel CORS preflight", async f
     assert.strictEqual(preflight.status, 204);
     assert.strictEqual(preflight.headers.get("access-control-allow-origin"), "https://nutrisearch.vercel.app");
 });
+
+test("search and detail responses expose estimated flag for FSA-computed Nutri-Score", async function () {
+    products.push({
+        code: "8901058999999",
+        product_name: "Estimated Nutri Biscuit",
+        brands: "TestBrand",
+        nutriscore_grade: "c",
+        nutriscore_methodology: "nutriscore-fsa-v1"
+    });
+    try {
+        const searchRes = await fetch(base + "/api/products/search?q=Estimated");
+        const searchBody = await searchRes.json();
+        assert.strictEqual(searchRes.status, 200);
+        assert.strictEqual(searchBody.products[0].estimated, true);
+
+        const detailRes = await fetch(base + "/api/products/8901058999999");
+        const detailBody = await detailRes.json();
+        assert.strictEqual(detailRes.status, 200);
+        assert.strictEqual(detailBody.estimated, true);
+
+        const officialRes = await fetch(base + "/api/products/8901058000290");
+        const officialBody = await officialRes.json();
+        assert.strictEqual(officialBody.estimated, false);
+    } finally {
+        products.pop();
+    }
+});
