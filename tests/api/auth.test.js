@@ -833,3 +833,39 @@ test("login and forgot-password are rate limited per IP", async function () {
     assert.strictEqual(forgotResponses.slice(0, 10).every((r) => r.status === 404), true);
     assert.strictEqual(forgotResponses[10].status, 429);
 });
+
+test("all /api/auth/* responses set Cache-Control: no-store", async function () {
+    const loginRes = await fetch(base + "/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: "nobody@example.com", password: "wrongpassword" })
+    });
+    assert.strictEqual(loginRes.headers.get("cache-control"), "no-store");
+
+    const logoutRes = await fetch(base + "/api/auth/logout", { method: "POST" });
+    assert.strictEqual(logoutRes.headers.get("cache-control"), "no-store");
+});
+
+test("/api/auth/me returns 503 JSON on MongoDB connection errors", async function () {
+    const signupRes = await fetch(base + "/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: "Db Check", email: "dbcheck@example.com", password: "password123" })
+    });
+    assert.strictEqual(signupRes.status, 201);
+    const cookie = signupRes.headers.get("set-cookie").split(";")[0];
+
+    setCollectionProvider(function () {
+        const err = new Error("Server selection timed out after 5000 ms");
+        err.name = "MongoServerSelectionError";
+        throw err;
+    });
+    try {
+        const meRes = await fetch(base + "/api/auth/me", { headers: { Cookie: cookie } });
+        assert.strictEqual(meRes.status, 503);
+        const body = await meRes.json();
+        assert.match(body.error, /temporarily unavailable/i);
+    } finally {
+        setCollectionProvider((name) => collections[name]);
+    }
+});

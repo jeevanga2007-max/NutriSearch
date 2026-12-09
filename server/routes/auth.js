@@ -5,6 +5,11 @@ const { getCollection, toAdminProduct } = require("../services/productDb");
 
 const router = express.Router();
 
+router.use(function (req, res, next) {
+    res.set("Cache-Control", "no-store");
+    next();
+});
+
 function makeIpRateLimiter(maxAttempts, windowMs) {
     const attempts = new Map();
     return function tooMany(ip) {
@@ -38,6 +43,17 @@ router.get("/config", function (req, res) {
     res.json({ googleClientId: process.env.GOOGLE_CLIENT_ID || null });
 });
 
+function isMongoConnectionError(error) {
+    if (!error) return false;
+    const mongoNames = new Set([
+        "MongoServerSelectionError",
+        "MongoNetworkError",
+        "MongoNetworkTimeoutError",
+        "MongoWaitQueueTimeoutError"
+    ]);
+    return mongoNames.has(error.name) || error.code === "ETIMEDOUT" || error.code === "ECONNREFUSED";
+}
+
 function authError(res, error) {
     if (error.code === 11000) return res.status(409).json({ error: "An account with that email already exists." });
     if (error.code === "EAUTH") return res.status(502).json({ error: "Email could not be sent: Gmail rejected SMTP_USER / SMTP_PASS. Use a 16-character Google App Password in .env." });
@@ -45,6 +61,10 @@ function authError(res, error) {
     if (error.message === "Server is not configured." || error.message === "SESSION_SECRET must contain at least 32 characters.") {
         console.error("Authentication configuration error:", error.message);
         return res.status(500).json({ error: "Server is not configured." });
+    }
+    if (isMongoConnectionError(error)) {
+        console.error("Database connection error in auth route:", error);
+        return res.status(503).json({ error: "Database is temporarily unavailable. Please try again." });
     }
     console.error("Authentication error:", error);
     res.status(500).json({ error: "Authentication is temporarily unavailable. Check the server configuration." });
