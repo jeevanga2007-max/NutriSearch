@@ -4,6 +4,7 @@ import { apiUrl, authRequest, FETCH_CREDENTIALS, getFromServer } from "@/lib/api
 const AuthContext = createContext({
   user: null,
   loading: true,
+  authError: "",
   savedProducts: [],
   savedLoading: false,
   savedError: "",
@@ -18,6 +19,7 @@ const AuthContext = createContext({
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [authError, setAuthError] = useState("");
   const [savedProducts, setSavedProducts] = useState([]);
   const [savedLoading, setSavedLoading] = useState(false);
   const [savedError, setSavedError] = useState("");
@@ -45,14 +47,9 @@ export function AuthProvider({ children }) {
 
   const refreshUser = useCallback(async () => {
     try {
-      const response = await fetch(apiUrl("/api/auth/me"), { credentials: FETCH_CREDENTIALS });
-      if (!response.ok) {
-        setUser(null);
-        setSavedProducts([]);
-        return null;
-      }
-      const data = await response.json();
+      const data = await getFromServer("/api/auth/me");
       const nextUser = data.user || null;
+      setAuthError("");
       setUser(nextUser);
       if (nextUser) {
         refreshSaved();
@@ -60,9 +57,14 @@ export function AuthProvider({ children }) {
         setSavedProducts([]);
       }
       return nextUser;
-    } catch {
-      setUser(null);
-      setSavedProducts([]);
+    } catch (err) {
+      if (err && err.status === 401) {
+        setAuthError("");
+        setUser(null);
+        setSavedProducts([]);
+        return null;
+      }
+      setAuthError((err && err.message) || "Could not verify your session. Please try again.");
       return null;
     } finally {
       setLoading(false);
@@ -74,7 +76,10 @@ export function AuthProvider({ children }) {
   }, [refreshUser]);
 
   const logout = useCallback(async () => {
-    await fetch(apiUrl("/api/auth/logout"), { method: "POST", credentials: FETCH_CREDENTIALS }).catch(() => {});
+    await fetch(apiUrl("/api/auth/logout"), { method: "POST", credentials: FETCH_CREDENTIALS })
+      .then((res) => res.text())
+      .catch(() => {});
+    setAuthError("");
     setUser(null);
     setSavedProducts([]);
     setSavedError("");
@@ -98,6 +103,7 @@ export function AuthProvider({ children }) {
     () => ({
       user,
       loading,
+      authError,
       savedProducts,
       savedLoading,
       savedError,
@@ -108,7 +114,7 @@ export function AuthProvider({ children }) {
       saveProduct,
       removeSavedProduct
     }),
-    [user, loading, savedProducts, savedLoading, savedError, refreshUser, logout, refreshSaved, saveProduct, removeSavedProduct]
+    [user, loading, authError, savedProducts, savedLoading, savedError, refreshUser, logout, refreshSaved, saveProduct, removeSavedProduct]
   );
 
   return (

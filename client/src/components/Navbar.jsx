@@ -6,7 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 
 export default function Navbar() {
   const { theme, toggleTheme } = useTheme();
-  const { user, logout } = useAuth();
+  const { user, authError, refreshUser, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
@@ -76,6 +76,15 @@ export default function Navbar() {
               {user.name.split(" ")[0]}
             </Link>
           )
+        ) : authError ? (
+          <button
+            type="button"
+            className="login-btn"
+            onClick={() => refreshUser()}
+            title={authError}
+          >
+            Retry session
+          </button>
         ) : (
           <Link to="/login.html" className={`login-btn${isAuth ? " active" : ""}`}>
             Log in
