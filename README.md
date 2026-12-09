@@ -259,7 +259,8 @@ See [docs/readiness-and-ideas.md](docs/readiness-and-ideas.md) for the full scor
 
 ## Team & Credits
 
-- **[Team Member 1 Name]** — *[Role / USN]*
-- **[Team Member 2 Name]** — *[Role / USN]*
-- **[Team Member 3 Name]** — *[Role / USN]*
+- **Ishan L Patil** 
+- **Jeevan G A**
+- **Jeevan M R**
+- **Jeston Antony Dias**
 - Course: **Full Stack Development (BMSCE CSE, 3rd Semester)**
