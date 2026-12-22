@@ -35,6 +35,9 @@ export default function Footer() {
         <Link to="/add-product.html" className="link-green">
           Add a product
         </Link>
+        <div>
+          Contact: <a href="mailto:nutrisearch17@gmail.com" className="link-green">nutrisearch17@gmail.com</a>
+        </div>
       </div>
     </footer>
   );
